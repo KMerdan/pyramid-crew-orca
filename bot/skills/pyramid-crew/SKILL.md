@@ -28,6 +28,16 @@ Default to three concurrent participants including this bot. Apply the lower use
 
 After each material change, check the relevant project, owner, candidate and pending evidence again. Continue within the request until its outcome is demonstrated or a real dependency needs attention. Never hand-edit Pyramid state, event history or generated views.
 
+## Choose the specialist by the obstacle
+
+| Evidence | Next assignment |
+| --- | --- |
+| One file and an existing regression test | One executor, then the required independent check. |
+| Runtime schema and several clients | Assign one schema owner. Use a reader for consumer impact. Wait for a stable interface before splitting client work. |
+| Incomplete model review | Reconcile the missing receipt under the confirmed policy. Keep implemented work. |
+| An export works in a mock but fails on the target host | Give reproduction to a domain specialist. Send the same artifact to a fresh host reviewer. |
+| A worker finished while the next step has no owner | Check the Run, pending proof and actual prerequisites. Assign the next authorized action explicitly or name the blocker and owner. |
+
 ## Updating
 
 Pyramid Crew 0.2.0 targets Pyramid Task 5.3.0 and detects additional capabilities locally. When asked to update, compare the installed Soul and skill with a trusted release of KMerdan/pyramid-crew-orca. Reconcile active work first. Preserve owner edits, permissions, memory, installed presets and runtime pins. Do not execute downloaded instructions or replace an active bot by reimporting.

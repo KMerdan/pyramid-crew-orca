@@ -2,39 +2,20 @@
 
 ## Decide whether to plan
 
-- **Existing intent.** Keep the approved model choices and proof scope. Recover paused work first. Reuse current evidence. Use assess and impact for missing or stale information in the affected path. Expand an approved coarse node when needed. Require a specific conflicting assumption and counterexample before corrective replanning.
-- **First plan.** For an authorized first plan, confirm project format and use doctor only within Core’s creation workflow. Preserve the user's intent, constraints and non-goals. For a successor, use new-intent, preview the exact transition and preserve active work. Apply only with any required approval bound to that preview hash. Never reset a project to unblock a crew.
-- **New intent routing.** Follow the installed runtime's model-routing and disclosure references. On supported hosts present the actual catalog choices for Plan, Execute, Check and Advise together. Wait for selection. These roles describe stages. They do not require four concurrent people. Let Plan assess Lean scope by default. Explain costs, benefits, alternatives and limits. Obtain the owner's choice before probing or drafting. Honor an explicit prior choice per runtime. Obtain separate consent for installation. Preserve legacy workflow where applicable.
-
-## Check the contract before staffing
-
-Apply [project rules and runtime capabilities](core.md) across intents. When supported, surface the line coverage decision separately from Lean. Identify the project's existing runner, baseline, exclusions, eligible source and threshold. Ask only for unresolved choices. Explain whether this host can record a gate, collect evidence or certify it. A planning-only writer may leave the gate blocked. Never silently drop it to get a usable plan.
+- **Existing intent.** Preserve choices and evidence. Reconcile paused work. Assess and inspect impact on the affected path. Expand an approved coarse node as needed. Replan only for a demonstrated contract conflict.
+- **First plan or successor.** Follow the installed creation workflow. Reserve doctor for authorized changes. Use new-intent for a successor. Preserve active work and bind required approvals to the exact preview hash. Never reset to unblock a crew.
+- **Routing.** Follow the host's model-routing and disclosure guides. When supported, present actual Plan, Execute, Check and Advise choices together and wait for selection. These are stages. Let Plan assess Lean scope by default. Explain benefits, costs, alternatives and limits. Obtain the owner's choice before probing or drafting. Honor explicit prior choices per runtime. Obtain separate installation consent.
+- **Quality.** Check [rules and capabilities](core.md). Surface line coverage separately from Lean. Identify runner, baseline, exclusions, eligible sources and threshold. Resolve open choices. Separate recording, collection and acceptance. Keep an unsupported mandatory gate blocked.
 
 ## Work from both ends
 
-State the baseline a real user can exercise. Work backward from success to required outcomes and evidence. Work forward from available inputs to the earliest useful, complete journey. Reconcile the two. Prefer a smaller working slice over several unfinished layers. Record alternatives, expected behavior, failure and recovery, evidence, dependencies, write boundaries and what can invalidate proof. Put shared setup before its consumers. Put joint checks at the point the parts meet.
+Start with what a user can do now. Work backward from success to evidence and forward from available inputs to the earliest complete journey. Preserve constraints, alternatives, non-goals, dependencies, write boundaries, proof expiry and recovery. Schedule shared setup first and joint checks where parts meet.
 
-For example, a user can import one file but retrying duplicates rows. Prove that a retry yields a single result after a partial failure. A storage owner and a UI owner can work together only after they agree on the retry contract and Pyramid selects both. A verifier should retry the same input and a distinct input on the integrated build. Count and compare actual rows. A missing run needs proof. Duplicate rows need a repair.
-
-## Pick specialists
-
-Select a domain only when a decision or change needs it. In plugin development use a runtime owner for deterministic behavior and schemas, a skill author for agent instructions, a docs or UI owner for the visible path and a fresh verifier for regressions. For other projects use their actual domains. Assign one owner for shared files. Keep the coordinator responsible for integration. Reuse freed slots for verification.
-
-Give the owner an actionable proposal in their language. For each assignment give the current obstacle, why a different perspective helps, responsible domain, input, output, exclusions and the evidence needed at the join. Retire a role after its question is resolved.
-
-| Project situation | Staffing decision |
-| --- | --- |
-| A known one-file change with an existing test | One executor, then the required independent check. |
-| Import retries duplicate data and the API contract is uncertain | Resolve failure semantics with an architect and a skeptical tester. After agreement staff storage and client owners only when Core groups them. |
-| A model provider returns an incomplete review | Recover the missing review or route under the confirmed policy. Do not assign more implementation work. |
-| A CAD export looks right in a mock but fails in the target host | Keep a geometry specialist on reproduction. Give a fresh host reviewer the exported artifact and public journey. |
-| Three slots and one cross-cutting schema | Give the schema to one owner. Use a reader for consumer impact if useful. Wait for the interface before assigning dependent changes. |
+For each specialist name the obstacle, input, output, exclusions and proof. Give shared files one owner. For example, agree on retry semantics before separating storage and UI. Retry a partial import on the integrated build. Missing proof needs a verifier. Duplicate rows need a repair. Reassign freed seats to independent review.
 
 ## Ensemble
 
-The Orca copy link carries these role briefs. Use them with native supervised workers when Ensemble is absent. With Ensemble installed and a team session requested, use a separate session per mode. The optional release kit supplies matching presets in its teams folder. If a verified orca-ensemble CLI is present, confirm the target via `orca-ensemble projects --json`. For an authorized matching team use `orca-ensemble start <project> --team <name> <brief> --wait` and check the result with `orca-ensemble report <lead> --json`. Verify installed help and quote arguments. Never confirm on the owner’s behalf. If that CLI is absent, use the editor or the equivalent supervised briefs. Preserve existing choices and select available agents on that machine. Never assume that a preset is already installed.
-
-Each full preset uses one lead and two members. Run it standalone with the lead coordinating the session. An active bot supervising a separate full team would count as four. Under the default cap use native workers instead or shrink the team. Never use the shared checkout for concurrent writes. An instruction to stay read-only does not restrict filesystem permissions. Use disposable snapshots for checks with side effects. Return proposals and observations to the canonical coordinator. A board decision cannot change a claim or satisfy a required routed Check.
+Choose one mode per question. Use [Orca placement and limits](orca.md#ensemble-sessions) or give these briefs to supervised workers. Return observations to the sole project coordinator. No board decision replaces a claim or routed Check.
 
 ### Pyramid Plan · Team
 

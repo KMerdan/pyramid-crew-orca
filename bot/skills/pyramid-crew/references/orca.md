@@ -44,3 +44,9 @@ Use an Orca decision gate only to hold a specific undispatched Orca task. Follow
 - When a worker asks, use `orchestration reply --id <message> --body <answer>` for decisions already in scope. For a new decision keep the worker waiting on the same thread and ask the owner. On wake process the entire batch before acting. A worker should send `ask` and end its turn when blocked, then use `worker_done` once when finished, following the installed guide.
 - Use Waiting for external conditions only. When explicitly authorized, use the guide's `automations watch-pr` for a bounded wait, link the returned automation and PR to the Item and record the wake condition. Never enable recurring checks, link accounts or approve a PR by default. On wake fetch current checks and compare the head before using any result.
 - Close with `bot item done <n> --note <evidence>` only when the Item's own criterion is met. Keep incomplete work visible. A completed review may report defects. It cannot certify a failed product.
+
+## Ensemble sessions
+
+Use a separate authorized session for each mode. A full preset needs one lead and two members. A separate supervising bot takes a fourth seat. With three seats use a standalone lead, a smaller team or native workers. Never share a checkout for concurrent writes. Use disposable snapshots for tests with side effects. Read-only briefs do not enforce permissions.
+
+The optional kit provides [matching presets](planning.md#ensemble). Check installed agents and preserve user choices. Where available verify local help, select via `orca-ensemble projects --json`, run `orca-ensemble start <project> --team <name> <brief> --wait` and read `orca-ensemble report <lead> --json`. Quote arguments. Never approve on the owner's behalf. Without the CLI use the editor or equivalent native briefs.

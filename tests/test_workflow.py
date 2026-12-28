@@ -34,6 +34,8 @@ class WorkflowTests(unittest.TestCase):
                                     if name.startswith("bot/") and name.endswith(".md")})
         self.assertEqual(len(documents), 9)
         for path in documents:
+            # Leave room for Orca's copy preview. Large files can show only a name.
+            self.assertLessEqual(path.stat().st_size, 6000, str(path))
             data = path.read_text(encoding="utf-8")
             self.assertNotRegex(data, r"/Users/|/home/|[A-Za-z]:\\Users\\|Pyramid Director")
             for link in re.findall(r"\]\(([^)]+)\)", data):
