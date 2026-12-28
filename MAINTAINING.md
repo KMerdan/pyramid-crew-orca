@@ -6,7 +6,7 @@ Keep all behavior in the [published Markdown files](bot/). The optional agents/o
 
 1. Read the new Pyramid Task release notes and compare its orchestrate, audit, model-routing and lifecycle contracts. Review the matching Orca orchestration guide. Keep reasoning in the skill and runtime behavior upstream.
 2. Update the pinned commit in `tools/package_crew.py`, the expected runtime version in tests, the reviewed version in CI, the docs and the skill's release marker together. Use a trusted checkout with that commit. The release never follows a floating branch.
-3. From the Crew repository run the commands below, pointing PYRAMID_REPO to that checkout. Review ZIP contents. Verify the pinned example, receipt paths, recovery and the manual scenarios below.
+3. From the Crew repository run the commands below, pointing PYRAMID_REPO to that checkout. Check the Crew license at the ZIP root and the license and any notices required by the pinned runtime under `pyramid-task/`. Verify the pinned example, receipt paths, recovery and the manual scenarios below.
 
 ```sh
 export PYRAMID_REPO="/path/to/pyramid-task"

@@ -17,7 +17,7 @@ RUNTIME = ("scripts", "schemas", "references", "assets", "hosts", "skills",
            ".codex-plugin/plugin.json", ".claude-plugin/plugin.json")
 SKILL = "bot/skills/pyramid-crew"
 TEMPLATE = (
-    "README.md", "prepare.py", "bot/SOUL.md", f"{SKILL}/SKILL.md", f"{SKILL}/agents/openai.yaml",
+    "LICENSE", "README.md", "prepare.py", "bot/SOUL.md", f"{SKILL}/SKILL.md", f"{SKILL}/agents/openai.yaml",
     *(f"{SKILL}/references/{name}.md" for name in ("planning", "dispatch", "verification")),
     *(f"teams/pyramid-{name}.team.json" for name in ("plan", "investigate", "verify")),
 )

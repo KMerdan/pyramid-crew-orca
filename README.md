@@ -47,4 +47,8 @@ The second command writes missing presets to `.agents/teams/`. Choose an agent I
 
 Orca copies are snapshots. **Update link** refreshes future imports. Existing copies stay unchanged and reimporting creates another bot. For an existing bot, wait for active work to settle, compare [bot/](bot/) with the version you installed, and merge reviewed changes to `SOUL.md` and `skills/pyramid-crew/` only. Preserve local edits, memory, connections, project presets and runtime pins. Start a new chat and repeat the read-only check.
 
-For a new release, run the [compatibility and publishing checks](https://github.com/KMerdan/pyramid-crew-orca/blob/main/MAINTAINING.md) from a source checkout of the [repository](https://github.com/KMerdan/pyramid-crew-orca). The kit pins the upstream runtime by commit and includes its MIT license. No live bot home or project history is packaged.
+For a new release, run the [compatibility and publishing checks](https://github.com/KMerdan/pyramid-crew-orca/blob/main/MAINTAINING.md) from a source checkout of the [repository](https://github.com/KMerdan/pyramid-crew-orca). The kit pins the upstream runtime by commit. No live bot home or project history is packaged.
+
+## License
+
+Pyramid Crew is licensed under the [Apache License, Version 2.0](LICENSE). The offline kit includes Pyramid Task [v5.3.0](https://github.com/KMerdan/pyramid-task/tree/v5.3.0), which retains its original MIT license in `pyramid-task/LICENSE`.

@@ -86,6 +86,8 @@ class PackageTests(unittest.TestCase):
             archive.extractall(self.folder)
         root = self.folder / "Pyramid-Crew"
         runtime = root / "pyramid-task"
+        self.assertEqual((root / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
+        self.assertIn("Apache License", (root / "LICENSE").read_text(encoding="utf-8"))
         self.assertIn("MIT License", (runtime / "LICENSE").read_text(encoding="utf-8"))
         metadata = json.loads((runtime / ".codex-plugin" / "plugin.json").read_bytes())
         self.assertEqual(metadata["version"], "5.3.0")
