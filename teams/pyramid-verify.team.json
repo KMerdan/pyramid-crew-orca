@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "name": "Pyramid Verify",
+  "goal": "Send separate blind review assignments to fresh reviewers on the same frozen snapshot. Withhold prior verdicts and peer reports. Compare both reports to the acceptance criteria and return unresolved findings to the coordinator. Keep the checkout and Pyramid state read-only. Never certify work, submit an audit or start additional crews.",
+  "mode": "delegation",
+  "lead": { "agent": "codex" },
+  "maxMembers": 2,
+  "roles": [
+    {
+      "name": "behavior",
+      "agent": "codex",
+      "instructions": "Independently check the promised user journey and a failure case. Use only the identified frozen input. Run checks that write files only in disposable isolation. Report snapshot, commands, expected and actual behavior, evidence and gaps solely to the lead. Decline self-review or stale inputs."
+    },
+    {
+      "name": "integration",
+      "agent": "codex",
+      "instructions": "Independently check the frozen candidate across component boundaries, including compatibility, recovery and stale evidence. Use disposable isolation for tests. Report snapshot, checks, observed failures, skipped cases and limits solely to the lead. Decline self-review or stale inputs."
+    }
+  ]
+}
