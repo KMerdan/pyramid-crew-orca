@@ -14,6 +14,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 TEAMS = HERE / "teams"
+PRESETS = ("plan", "investigate", "verify", "retrospective")
 
 
 def check_runtime(runtime: Path) -> str:
@@ -43,8 +44,18 @@ def check_runtime(runtime: Path) -> str:
         return ready[0]["id"]
 
 
-def install_teams(project: Path, agent: str) -> None:
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", agent):
+def install_teams(project: Path, agent: str, presets=PRESETS, assignments=()) -> None:
+    selected = tuple(dict.fromkeys(presets))
+    if not selected or not set(selected).issubset(PRESETS):
+        raise ValueError("Choose at least one available preset.")
+    overrides = {}
+    for entry in assignments:
+        role, separator, host = entry.partition("=")
+        if not separator or not role or role in overrides:
+            raise ValueError("Use each role at most once as ROLE=AGENT.")
+        overrides[role] = host
+    if any(not re.fullmatch(r"[a-z0-9][a-z0-9-]*", host)
+           for host in (agent, *overrides.values())):
         raise ValueError("Choose an agent ID from the target machine's Orca agent list.")
     folder = project.expanduser().resolve(strict=True)
     for part in (".agents", "teams"):
@@ -52,11 +63,14 @@ def install_teams(project: Path, agent: str) -> None:
         if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
             raise ValueError(f"Expected a normal directory at {folder}")
     pending = {}
-    for mode in ("plan", "investigate", "verify"):
+    known = {"lead"}
+    for mode in selected:
         name = f"pyramid-{mode}.team.json"
         team = json.loads((TEAMS / name).read_text(encoding="utf-8"))
-        for role in (team["lead"], *team["roles"]):
-            role["agent"] = agent
+        team["lead"]["agent"] = overrides.get("lead", agent)
+        for role in team["roles"]:
+            known.add(role["name"])
+            role["agent"] = overrides.get(role["name"], agent)
         target = folder / name
         if target.is_symlink():
             raise ValueError(f"Refusing to follow {target}")
@@ -65,11 +79,13 @@ def install_teams(project: Path, agent: str) -> None:
                 raise ValueError(f"Preserving your existing preset at {target}. No presets written.")
         else:
             pending[target] = json.dumps(team, indent=2, ensure_ascii=False) + "\n"
+    if overrides.keys() - known:
+        raise ValueError("Unknown role in selected presets. Choose from " + ", ".join(sorted(known)))
     folder.mkdir(parents=True, exist_ok=True)
     for path, text in pending.items():
         with path.open("x", encoding="utf-8") as handle:
             handle.write(text)
-    print(f"Added {len(pending)} presets in {folder}. No existing preset changed.")
+    print(f"Added {len(pending)} preset(s) in {folder}. No existing preset changed.")
 
 
 def main() -> int:
@@ -77,10 +93,16 @@ def main() -> int:
     parser.add_argument("--runtime", type=Path, default=HERE / "pyramid-task", metavar="PATH",
                         help="Trusted Pyramid Task plugin directory (default: bundled pyramid-task)")
     parser.add_argument("--teams", type=Path, metavar="PROJECT", help="Add optional Ensemble presets")
-    parser.add_argument("--agent", help="Installed Ensemble agent ID for all preset roles")
+    parser.add_argument("--agent", help="Default installed agent ID")
+    parser.add_argument("--preset", action="append", choices=PRESETS,
+                        help="Add one preset, repeat for several (default: all four)")
+    parser.add_argument("--role-agent", action="append", metavar="ROLE=AGENT",
+                        help="Override an agent for a selected role, e.g. integration=claude")
     args = parser.parse_args()
     if (args.teams is None) != (args.agent is None):
         parser.error("Use --teams and --agent together.")
+    if (args.preset or args.role_agent) and not args.teams:
+        parser.error("--preset and --role-agent require --teams and --agent.")
     if sys.version_info < (3, 10):
         parser.error("Use Python 3.10 or newer.")
     try:
@@ -88,7 +110,7 @@ def main() -> int:
         node = check_runtime(runtime)
         print(f"Local Pyramid demo passed. One task is ready ({node}).")
         if args.teams is not None:
-            install_teams(args.teams, args.agent)
+            install_teams(args.teams, args.agent, args.preset or PRESETS, args.role_agent or ())
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"Setup stopped. {exc}\n")
     print("After importing Pyramid Crew in Orca, paste this into its chat and name your workspace.\n")

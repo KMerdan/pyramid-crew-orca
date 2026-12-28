@@ -32,7 +32,7 @@ class WorkflowTests(unittest.TestCase):
         documents = {p for p in (ROOT / "bot").rglob("*.md")}
         self.assertEqual(documents, {ROOT / name for name in TEMPLATE
                                     if name.startswith("bot/") and name.endswith(".md")})
-        self.assertEqual(len(documents), 5)
+        self.assertEqual(len(documents), 9)
         for path in documents:
             data = path.read_text(encoding="utf-8")
             self.assertNotRegex(data, r"/Users/|/home/|[A-Za-z]:\\Users\\|Pyramid Director")

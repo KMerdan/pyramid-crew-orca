@@ -2,53 +2,62 @@
 
 [**Import Pyramid Crew in Orca**](https://share.orca.dev/bots/share/4242b04b71314717a34e654cc781d7da) · [Portable kit](https://github.com/KMerdan/pyramid-crew-orca/releases/latest) · [Pyramid Task](https://github.com/KMerdan/pyramid-task)
 
-Pyramid Crew helps you decide what to build next, assigns work that can safely run in parallel and checks the result against a real user journey. One coordinator owns the Pyramid project. Orca runs the workers. The default budget is **three people including the coordinator**.
+**0.2.0** · Orca 1.4.323 · Portable Pyramid Task 5.3.0 · Optional Ensemble 0.5.37
 
-**0.1.0** · Pyramid Task 5.3.0 · Orca 1.4.323 · Optional Ensemble 0.5.37
+Pyramid Crew chooses a team for the next observable change, checks the work on one integrated candidate and keeps interrupted work recoverable. One Orca Item tracks the owner's commitment. A Run tracks the current assignments. Pyramid Task owns the intent, rules, implementation state and acceptance.
 
 ## 在另一台机器上开始
 
-1. 复制上方 **Import Pyramid Crew in Orca** 的链接。在 Orca 选择 **Bots → + → From a link…**，粘贴链接，确认能看到 Pyramid Crew、Soul 和一个包含四个文件的技能。选择 **Create bot…** 和这台机器上可用的 Agent。
-2. 指定真正的项目工作区。沿用项目锁定的 Pyramid Task 版本。若机器还没有插件，可下载上方便携包，解压后用 Python 3.10+ 运行 `python3 prepare.py`。它会在临时目录验证运行时，并打印一段带有本机路径的开场消息。
-3. 打开一个新聊天，先试一次只读检查。确认项目、主机和证据后再开始写代码。
+1. 复制上方链接，打开 Orca 的 **Bots → + → From a link…**。核对 Pyramid Crew、Soul 和一个包含 8 个文件的技能。选择 **Create bot…** 和这台机器可用的 Agent。
+2. 在新聊天中指定主机、实际工作区和目标。沿用项目固定的 Pyramid Task 版本，或选择已验证的独立 Skill。没有安装时可解压便携包并运行 `python3 prepare.py`，获取带本机路径的提示。
+3. 先确认当前项目、负责人、候选版本和下一步。确认后再安排实际执行。
 
-> 只读检查〈工作区〉。用户目前能完成什么？下一项可以实际演示的改进是什么？列出已有证据、缺口和建议分工。先不要认领任务或启动 Worker。
+> 只读检查〈工作区〉。用户现在能完成什么？下一步最小可演示的改进是什么？最多三人，包括你。说明每个人负责什么、为什么值得并行、最后如何验收。先不要建 Item、认领任务或启动 Worker。
 
-链接只复制人格和工作方法。它不会安装 Pyramid、Ensemble、模型服务或团队预设，也不会迁移记忆、账号或正在执行的工作。持有分享链接的人均可复制模板。请把仓库权限和分享链接分开管理。
+导入链接只复制人格和协作说明。不会安装 Pyramid、Monitor、模型服务或 Ensemble 预设，也不会迁移账号、记忆或工作所有权。持有链接的人均可复制模板。已经导入的副本不会自动升级。
 
-## Choose the right crew
+## Choose a crew for the work
 
-| Situation | Who works | What comes back |
-| --- | --- | --- |
-| Plan a small, usable outcome | Architect and skeptical verifier, optionally Ensemble Team | One user scenario, a failing example, boundaries and the evidence needed to accept it |
-| Build independent changes | Coordinator retains one task and supervises isolated Orca workers | Scoped patches, observed checks and a result for each claim |
-| Investigate a failure | Reproducer, then one tracer if needed, optionally Swarm | First divergent value and a test that distinguishes likely causes |
-| Verify delivery | Fresh behavior and integration reviewers, optionally Delegation | Independent evidence on the same integrated candidate and any remaining gaps |
+| Situation | Crew and evidence |
+| --- | --- |
+| Contract or failure behavior unclear | **Plan · Team** brings an architect and a skeptical tester together to settle a public scenario and counterexample. |
+| Independent work ready | **Build · Orca workers** keeps one task with the project coordinator and isolates every concurrent writer on the verified base. |
+| Unexpected behavior | **Investigate · Swarm** lets a reproducer transfer one question and a snapshot to a tracer. No task ownership changes. |
+| Implementation or Check pending | **Verify · Delegation** separates behavior from integration review. Preserve valid work, reconcile routed Check and test the combined journey. |
+| Interrupted work or a different machine | **Recover** identifies the authoritative project, active dispatches and preserved changes before resuming. |
+| An owner asks about cost or delays | **Retrospective · Delegation** uses authorized observations to propose one reversible change. Keep measured, estimated and unassigned usage distinct. |
 
-Start with the earliest unverified outcome. For a retry bug, demonstrate that retrying after a partial failure creates one result while a distinct request still works. Splitting UI and storage work is appropriate only when the retry contract and Pyramid's current parallel group allow it. Rejoin the pieces and exercise the whole path. Missing proof calls for collecting evidence. Duplicate rows call for a repair.
+A retry fix illustrates the handoff. Agree on what happens after an import stops at row 50. Split storage and UI work only if the live Core group and available worktrees permit it. Rejoin and retry the full 100 rows. Check every ID exactly once. Missing evidence calls for a verification run. Duplicates call for repair. A successful worker can report either finding.
 
-**Pyramid owns state and acceptance.** Keep one authoritative root. Only the coordinator claims, integrates, updates and submits audits. The Pyramid roles Plan, Execute, Check and Advise are model choices for stages. They do not require four standing workers. Preserve the intent's routing and inspect automatic Check results before requesting another review. See [planning](bot/skills/pyramid-crew/references/planning.md), [dispatch](bot/skills/pyramid-crew/references/dispatch.md) and [verification](bot/skills/pyramid-crew/references/verification.md).
+The default cap is **three concurrent participants including the bot**. A bot that delegates coordination leaves one seat for the project coordinator and one for a specialist. A full Ensemble preset uses a lead and two members in a standalone session. Never add a fourth supervisor under a three-person limit. Native supervised workers remain available without Ensemble. See [Core discovery](bot/skills/pyramid-crew/references/core.md), [staffing](bot/skills/pyramid-crew/references/planning.md), [Orca operations](bot/skills/pyramid-crew/references/orca.md), [dispatch](bot/skills/pyramid-crew/references/dispatch.md), [verification](bot/skills/pyramid-crew/references/verification.md), [recovery](bot/skills/pyramid-crew/references/recovery.md) and [feedback](bot/skills/pyramid-crew/references/feedback.md).
 
-## First run and optional presets
+## Portable tools
 
-Paste the import link above into **Bots → + → From a link…**. Create the bot with an installed agent. In a new chat, name the workspace and say “Inspect this project read-only. Show the next user-visible change, its evidence gaps and who should work on it. Do not claim work or launch workers.”
-
-Use a trusted compatible Pyramid Task installation. For the [offline kit](https://github.com/KMerdan/pyramid-crew-orca/releases/latest), extract **Pyramid-Crew.zip** outside the project and run the first command below from that folder. On Windows use `py -3` for Python. For a source checkout add `--runtime /path/to/plugins/pyramid-task`. Routed work requires the selected model host and its own authorization on that machine.
+Extract **Pyramid-Crew.zip** outside the project. Use Python 3.10+ or `py -3` on Windows. In a source checkout add `--runtime /path/to/plugins/pyramid-task` to either script. Always choose a trusted runtime compatible with the project.
 
 ```sh
+# Run the included example in a temporary directory.
 python3 prepare.py
-# Only if you want the three Ensemble presets in this project
-python3 prepare.py --teams "/path/to/project" --agent codex
+
+# Read an existing project without creating an Item or starting any workers.
+python3 -B crew_check.py --project "/path/to/project" --budget 3 --capacity 3 --occupied 0 --isolated-writers 2 --json
+
+# Optional. Add one Ensemble preset with a different agent for integration checks.
+python3 prepare.py --teams "/path/to/project" --agent codex --preset verify --role-agent integration=claude
 ```
 
-The second command writes missing presets to `.agents/teams/`. Choose an agent ID installed on this host. Existing customizations are preserved. These [optional presets](teams/) are for separate [Ensemble](https://github.com/DueGin/orca-ensemble) sessions. The lead plus both members fill the default budget. Use native workers when the bot needs to supervise directly. Treat shared checkouts as writable and isolate testing. The link includes role briefs. The kit includes installable JSON.
+`crew_check.py` uses Core's read-only queries. Provide the actual host capacity and count other occupied seats separately. Count verified isolated writer workspaces including the retained one. The default is zero. The preview reports the first group, a worker ceiling, blockers and advertised options. It never launches Orca, takes a task or returns guards. Confirm ownership and obtain fresh state before acting. It cannot discover all live workers, authorize a copy or prove a gate passed.
 
-## Upgrade or maintain
+`prepare.py --teams` writes missing files in the chosen project's `.agents/teams/`. Use agent IDs installed on the destination. Repeat `--preset` to select several, or omit it to install [all four](teams/). Repeat `--role-agent ROLE=AGENT` for the lead or a named member. It preserves existing choices. Model routes remain subject to the active Pyramid policy. Use disposable snapshots for tests with side effects.
 
-Orca copies are snapshots. **Update link** refreshes future imports. Existing copies stay unchanged and reimporting creates another bot. For an existing bot, wait for active work to settle, compare [bot/](bot/) with the version you installed, and merge reviewed changes to `SOUL.md` and `skills/pyramid-crew/` only. Preserve local edits, memory, connections, project presets and runtime pins. Start a new chat and repeat the read-only check.
+## Compatibility and upgrades
 
-For a new release, run the [compatibility and publishing checks](https://github.com/KMerdan/pyramid-crew-orca/blob/main/MAINTAINING.md) from a source checkout of the [repository](https://github.com/KMerdan/pyramid-crew-orca). The kit pins the upstream runtime by commit. No live bot home or project history is packaged.
+A release number alone cannot identify Core features. The packaged runtime is pinned to [v5.3.0](https://github.com/KMerdan/pyramid-task/tree/v5.3.0). The [identity change](https://github.com/KMerdan/pyramid-task/pull/71) and [standalone development branch](https://github.com/KMerdan/pyramid-task/tree/dev/refactor-indepent-orca) have different capabilities. A coverage planning flag is separate from collection and current acceptance. Use the selected runtime's help and current contracts. Never downgrade a project to fit the kit.
+
+[Monitor](https://github.com/KMerdan/pyramid-monitor) supplies optional observations. Its [Orca sidebar](https://github.com/KMerdan/pyramid-monitor-orca) displays them. No service, collector, registration or background schedule starts on import.
+
+For an existing copy, settle active work, compare the [bot source](bot/) with the version you installed and merge only reviewed changes to `SOUL.md` and `skills/pyramid-crew/`. Preserve local edits, credentials, memory, permissions, presets and runtime pins. Start a new chat. Reimporting creates another bot. See the [release checks](https://github.com/KMerdan/pyramid-crew-orca/blob/main/MAINTAINING.md).
 
 ## License
 
-Pyramid Crew is licensed under the [Apache License, Version 2.0](LICENSE). The offline kit includes Pyramid Task [v5.3.0](https://github.com/KMerdan/pyramid-task/tree/v5.3.0), which retains its original MIT license in `pyramid-task/LICENSE`.
+Pyramid Crew is licensed under the [Apache License, Version 2.0](LICENSE). The portable runtime is the original Pyramid Task 5.3.0 with its MIT license in `pyramid-task/LICENSE`.

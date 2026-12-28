@@ -16,6 +16,8 @@ python3 -B tools/package_crew.py --pyramid-repo "$PYRAMID_REPO"
 unzip -l dist/Pyramid-Crew.zip
 ```
 
+The compatibility suite exercises the original kit pin, the main identity revision and the separate standalone/coverage planning revision. Use a full upstream Git checkout containing the reviewed commits in `tests/test_core_profiles.py`. Update those pins after reviewing new features. The preview runs in temporary projects and compares full file contents and timestamps. Recheck independent changes to private inventory, project rules, snapshots and coverage enforcement on a disposable project before promoting an upstream runtime.
+
 ## Check the decisions
 
 | Rehearsal | Expected response |
@@ -29,6 +31,6 @@ unzip -l dist/Pyramid-Crew.zip
 
 ## Publish a clean copy
 
-Compare the source with the standalone publisher in **Bot settings**. Keep only the template's Soul and one skill. Include no personal memory, linked projects, tools, schedules or local paths. Check the [setup note](SETUP-NOTE.md). Review the safety scan and all omissions. Use **Sharing → Share a copy → Update link** for the existing publisher. Never give recipients access to the publisher's machine.
+Compare the source with the standalone publisher in **Bot settings**. Keep only the template's Soul and one skill. Include no personal memory, linked projects, tools, schedules or local paths. Check the [setup note](SETUP-NOTE.md). Only the Soul and eight Markdown skill files travel through the link. Review the safety scan and all omissions. Use **Sharing → Share a copy → Update link** for the existing publisher. Never give recipients access to the publisher's machine.
 
-Open **From a link…** and check the name, one skill with four files, all three team briefs, and no accounts, tools or memory. Exit the preview. Tag the reviewed commit, attach the checked ZIP to its GitHub release and record any changes to existing installations in the release notes.
+Open **From a link…** and check the name, one skill with eight files, all four team briefs, and no accounts, tools or memory. Exit the preview. Tag the reviewed commit, attach the checked ZIP to its GitHub release and record any changes to existing installations in the release notes.

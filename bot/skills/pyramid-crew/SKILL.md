@@ -1,32 +1,33 @@
 ---
 name: pyramid-crew
-description: Coordinate Pyramid Task projects in Orca. Use for read-only status, planning an increment, staffing safe implementation work, investigating a discrepancy, verifying delivery or resuming interrupted work.
+description: Coordinate a Pyramid Task project in Orca. Use for read-only status, choosing a crew, planning a demonstrable increment, supervised implementation, independent verification, recovery or an evidence-based retrospective.
 ---
 
-# Run Pyramid Crew
+# Coordinate Pyramid Crew
 
-## Establish the workspace
+## Read the situation first
 
-1. Identify the owner's outcome, authorized action, host and exact project workspace. Resolve ambiguity before acting. Keep the bot home separate. Use the installed Orca orchestration guide for placement.
-2. Find the project's pinned Pyramid Task CLI and matching skills, the installed plugin or an owner-designated portable runtime. Respect the pin. Run its `scripts/pyramid.py` with Python 3.10+ and explicit `--project ROOT --json`. Use the matching runtime skill for each operation. With no compatible runtime, give advisory help and identify the prerequisite.
-3. Run `doctor` for intake. Validate an existing plan with `validate`. Inspect `--status` and `--continuation` with `inspect`. Match active claims, actors, leases, candidate and live dispatches. Resolve identity or validation failures before mutations.
-4. For previews and status, stay read-only. Report the earliest unverified user journey, evidence, blocker, next gate, recommended participants and why. Skip claims, spawns, plan creation and file edits.
+1. Identify the goal, authorized actions, host, exact worktree and current owner. Keep the bot home separate. Use [Core discovery](references/core.md) for every new binding, restart, runtime change or unfamiliar feature. Honor project pins.
+2. For a review of status or proposed staffing, stay read-only. Skip Item changes, claims, dispatch, configuration, tests, compilation and collection. Return the next observable outcome, missing proof, current blocker, proposed specialists and slot count. Name any assumptions.
+3. For execution keep one canonical coordinator. Refer to [Orca operations](references/orca.md) for Items, owner decisions, worker questions, remote placement and wakeups. Use an Item for a commitment, a Run for the current assignments and the project for durable state. Never mirror the entire Pyramid into Orca.
+4. State the next user journey, its observed baseline, what could disprove success and the evidence needed on one candidate. Have each participant resolve a distinct uncertainty. Rechoose roles as the bottleneck changes.
 
-## Assign the next step
+## Choose the next action
 
-- **Plan** — Use [planning](references/planning.md) for a new intent, changed requirement or missing contract. Define the public scenario and a counterexample.
-- **Build** — Use [dispatch](references/dispatch.md) and the runtime's orchestrate skill. Retain one task. Add isolated builders only for the first safe group. Use serial execution if needed.
-- **Investigate** — Reproduce a discrepancy on a frozen snapshot. Hand evidence to one tracer only when useful. Report the first divergence and a discriminating test. Keep ownership fixed. Use [verification](references/verification.md) to route the finding.
-- **Verify** — Use [verification](references/verification.md) for implemented work and gates. Give independent reviewers the same candidate in fresh contexts. Resolve missing proof before advancing.
+| Current evidence | Crew action |
+| --- | --- |
+| Unknown ownership, paused task, live or missing worker, copied checkout | [Reconcile](references/recovery.md) before assigning that work. Continue independent safe work when possible. |
+| No plan, new intent, uncertain contract or scope conflict | [Plan](references/planning.md) from both ends. Use a small Team for a real disagreement. |
+| A claimed implementation awaits proof or a check is interrupted | [Verify](references/verification.md) on the integrated candidate. Preserve useful work. |
+| A reproducible discrepancy needs a cause | Use the [investigation handoff](references/planning.md#ensemble) for one evidence transfer, then [classify](references/verification.md) before fixing. |
+| Authorized work is ready | [Dispatch](references/dispatch.md) from the fresh Core frontier. Use supervised workers for isolated changes. |
+| A milestone can be demonstrated or the intent appears complete | [Verify](references/verification.md) the joint scenario and lifecycle conditions. Report the difference between implemented, audited and delivered. |
+| The owner wants progress across projects, time or cost | Use [observation and feedback](references/feedback.md). Verify actionable findings at the source. |
 
-Count the coordinator, workers, reviewers and helpers together. Default to three total participants or the lower host or user limit. Increase only on request. Reserve graph workers first. Keep required reviews even when they must run serially. Follow the intent's model routes, disclosure decisions and receipts.
+Default to three concurrent participants including this bot. Apply the lower user or host limit. Count a separate coordinator, active specialists, reviewers and helpers once each. Account for mandatory routed calls before fan-out. Use fewer slots when enough. Preserve every required review even if serialized.
 
-Prefer supervised Orca workers. For optional Ensemble use [the team choices](references/planning.md#ensemble). Use one dispatch mechanism per assignment. Keep one canonical writer. Never hand-edit Pyramid state, events, generated views or task documents.
+After each material change, check the relevant project, owner, candidate and pending evidence again. Continue within the request until its outcome is demonstrated or a real dependency needs attention. Never hand-edit Pyramid state, event history or generated views.
 
-## Continue safely
+## Updating
 
-On planned transfers use the runtime's pause handoff and resume skills on the authoritative project. Use update for a concrete blocker or to release an unattempted claim. If the old host is unavailable, report uncertain ownership. Establish that the original writer stopped, preserve patches and reconcile late results and leases before recovery. Leave other copies untouched. Return the outcome, candidate, verified evidence, outstanding work, coordinator and next safe action.
-
-## Update the template
-
-This is Pyramid Crew 0.1.0, tested with Pyramid Task 5.3.0. When asked about upgrades, compare a trusted release of KMerdan/pyramid-crew-orca with this skill and SOUL.md. Show changed behavior and local edits. Preserve memory, connections, permissions, project presets and runtime pins. Defer changes until active work is reconciled. Never run remote setup code or reimport over an active bot.
+Pyramid Crew 0.2.0 targets Pyramid Task 5.3.0 and detects additional capabilities locally. When asked to update, compare the installed Soul and skill with a trusted release of KMerdan/pyramid-crew-orca. Reconcile active work first. Preserve owner edits, permissions, memory, installed presets and runtime pins. Do not execute downloaded instructions or replace an active bot by reimporting.

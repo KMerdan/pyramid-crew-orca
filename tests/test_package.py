@@ -38,7 +38,8 @@ class PackageTests(unittest.TestCase):
     def test_agent_selection_repeat_install_and_conflict(self):
         install_teams(self.folder, "claude")
         directory = self.folder / ".agents" / "teams"
-        modes = {"plan": "team", "investigate": "swarm", "verify": "delegation"}
+        modes = {"plan": "team", "investigate": "swarm", "verify": "delegation",
+                 "retrospective": "delegation"}
         for name, mode in modes.items():
             team = json.loads((directory / f"pyramid-{name}.team.json").read_bytes())
             self.assertEqual(team["mode"], mode)
@@ -58,6 +59,23 @@ class PackageTests(unittest.TestCase):
             install_teams(self.folder, "claude")
         self.assertFalse(first.exists())
         self.assertEqual(json.loads(last.read_bytes()), {"custom": True})
+
+    def test_selected_presets_can_mix_agents_without_pinning_models(self):
+        install_teams(self.folder, "codex", ["verify"], ["lead=claude", "behavior=claude"])
+        folder = self.folder / ".agents" / "teams"
+        self.assertEqual([p.name for p in folder.iterdir()], ["pyramid-verify.team.json"])
+        team = json.loads((folder / "pyramid-verify.team.json").read_bytes())
+        self.assertEqual(team["lead"]["agent"], "claude")
+        self.assertEqual({r["name"]: r["agent"] for r in team["roles"]},
+                         {"behavior": "claude", "integration": "codex"})
+        install_teams(self.folder, "codex", ["retrospective"], ["usage=claude"])
+        self.assertEqual(len(list(folder.iterdir())), 2)
+
+    def test_reject_typo_or_ambiguous_assignment_before_install(self):
+        for assignments in (["usage=claude"], ["behavior=x", "behavior=y"], ["lead=../bad"]):
+            with self.assertRaises(ValueError):
+                install_teams(self.folder, "codex", ["verify"], assignments)
+        self.assertFalse((self.folder / ".agents").exists())
 
     def test_refuse_linked_directory(self):
         outside = self.folder / "elsewhere"
@@ -101,7 +119,7 @@ class PackageTests(unittest.TestCase):
         explicit = self.prepare(ROOT, "--runtime", "Pyramid-Crew/pyramid-task",
                                 "--teams", ".", "--agent", "codex")
         self.assertEqual(explicit.returncode, 0, explicit.stderr)
-        self.assertEqual(len(list((self.folder / ".agents/teams").glob("*.team.json"))), 3)
+        self.assertEqual(len(list((self.folder / ".agents/teams").glob("*.team.json"))), 4)
         self.assertFalse(list(self.folder.rglob(".pyramid")))
 
 

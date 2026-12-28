@@ -24,6 +24,7 @@ jobs:
           repository: KMerdan/pyramid-task
           ref: db2844c0a7e81641e82f0efbdf3fabf11af52ac6
           path: upstream
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
