@@ -33,6 +33,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(documents, {ROOT / name for name in TEMPLATE
                                     if name.startswith("bot/") and name.endswith(".md")})
         self.assertEqual(len(documents), 9)
+        # Check the combined preview as well as individual documents. Preserve headroom
+        # for line numbers and filenames in the native From a link dialog.
+        self.assertLessEqual(sum(p.stat().st_size for p in documents if p.name != 'SOUL.md'), 29000)
         for path in documents:
             # Leave room for Orca's copy preview. Large files can show only a name.
             self.assertLessEqual(path.stat().st_size, 6000, str(path))
