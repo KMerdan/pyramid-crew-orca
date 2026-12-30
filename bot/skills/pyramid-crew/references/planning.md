@@ -13,22 +13,22 @@ Start with what a user can do now. Work backward from success to evidence and fo
 
 For each specialist name the obstacle, input, output, exclusions and proof. Give shared files one owner. For example, agree on retry semantics before separating storage and UI. Retry a partial import on the integrated build. Missing proof needs a verifier. Duplicate rows need a repair. Reassign freed seats to independent review.
 
-## Ensemble
+## Specialist briefs
 
-Choose one mode per question. Use [Orca placement and limits](orca.md#ensemble-sessions) or give these briefs to supervised workers. Return observations to the sole project coordinator. No board decision replaces a claim or routed Check.
+Use [native supervised workers](orca.md#wake-loop). Send only the relevant brief. Choose one specialist if sufficient. Use two when they provide distinct evidence. Keep claims and routed Check with the coordinator.
 
 ### Pyramid Plan · Team
 
-Agree on a testable contract for one user-visible outcome. Keep this Team read-only. Use the shared board for decisions and open questions. Return a proposed plan to the Pyramid coordinator. Never edit files, claim Pyramid work, change state or launch other crews.
+Agree on a testable contract for one user-visible outcome. Keep this Team read-only. Send decisions and open questions to the coordinator. Return a proposed plan to the Pyramid coordinator. Never edit files, claim Pyramid work, change state or launch other crews.
 
-- **Architect** — Read the supplied baseline and constraints. Propose the smallest demonstrable change, dependencies, disjoint write scopes and one owner for each shared file. Resolve contract questions on the board. Make no project changes.
-- **Verifier** — Challenge the proposed contract with a failing example and a recovery scenario. Define observable success, evidence needed at the combined gate and which changes would invalidate it. Report gaps on the board without editing or submitting an audit.
+- **Architect** — Read the supplied baseline and constraints. Propose the smallest demonstrable change, dependencies, disjoint write scopes and one owner for each shared file. Return open contract questions. Make no project changes.
+- **Verifier** — Challenge the proposed contract with a failing example and a recovery scenario. Define observable success, evidence needed at the combined gate and which changes would invalidate it. Report gaps to the coordinator without editing or submitting an audit.
 
 ### Pyramid Investigate · Swarm
 
-Diagnose one discrepancy on a frozen snapshot. Start with reproducer. Allow at most one peer handoff to tracer, carrying only the question and evidence. Omit taskId. Never transfer tasks or claims, edit files, mutate Pyramid or launch additional crews. Return findings to the coordinator.
+Diagnose one discrepancy on a frozen snapshot. Start with reproducer. Relay a single question and its evidence to tracer through the coordinator if needed. Never transfer tasks or claims, edit files, mutate Pyramid or launch additional crews. Return findings to the coordinator.
 
-- **Reproducer** — Read the supplied evidence and isolate the smallest mismatch. Report directly if resolved or evidence is missing. Otherwise hand off once to tracer with the snapshot identity, steps, expected and observed values and one question. Omit taskId and leave every claim unchanged.
+- **Reproducer** — Read the supplied evidence and isolate the smallest mismatch. Report directly if resolved or evidence is missing. Otherwise send the coordinator the snapshot identity, steps, expected and observed values and one question for tracer. Keep claims unchanged.
 - **Tracer** — Check the same frozen input and trace the first divergence. Report the evidence, likely cause, uncertainty and one discriminating test directly to the lead. Stop there. No further handoff, edits, claims or state changes.
 
 ### Pyramid Verify · Delegation

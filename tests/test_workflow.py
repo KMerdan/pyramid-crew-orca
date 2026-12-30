@@ -40,10 +40,17 @@ class WorkflowTests(unittest.TestCase):
             # Leave room for Orca's copy preview. Large files can show only a name.
             self.assertLessEqual(path.stat().st_size, 6000, str(path))
             data = path.read_text(encoding="utf-8")
+            self.assertNotRegex(data, r"(?i)\b(?:ensemble|agent-team)\b")
             self.assertNotRegex(data, r"/Users/|/home/|[A-Za-z]:\\Users\\|Pyramid Director")
             for link in re.findall(r"\]\(([^)]+)\)", data):
                 target = (path.parent / link.split("#")[0]).resolve()
                 self.assertIn(target, documents)
+
+    def test_portable_crew_covers_the_native_wake_protocol(self):
+        guide = (SKILL / "references/orca.md").read_text(encoding="utf-8")
+        for keyword in ("worker_done", "--pending-questions", "dispatch-show", "--run ID", "No polling"):
+            self.assertIn(keyword, guide)
+        self.assertIn("## Wake loop", guide)
 
     def test_pins_and_install_instructions_agree(self):
         note = (ROOT / "SETUP-NOTE.md").read_text(encoding="utf-8")
