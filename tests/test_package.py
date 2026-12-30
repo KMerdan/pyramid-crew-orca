@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -111,6 +112,12 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(metadata["version"], "5.3.0")
         for name in TEMPLATE:
             self.assertEqual((root / name).read_bytes(), (ROOT / name).read_bytes())
+        # The portable kit must resolve each translated guide and diagram offline.
+        for name in ("README.md", "README.zh-CN.md", "README.en.md", "CLI.md"):
+            guide = (root / name).read_text(encoding="utf-8")
+            for link in re.findall(r"\]\(([^)]+)\)", guide):
+                if not link.startswith(("https://", "#")):
+                    self.assertTrue((root / link.split("#", 1)[0]).exists(), (name, link))
         result = self.prepare(root)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("RESEARCH-101", result.stdout)

@@ -16,7 +16,7 @@ python3 -B tools/package_crew.py --pyramid-repo "$PYRAMID_REPO"
 unzip -l dist/Pyramid-Crew.zip
 ```
 
-The compatibility suite exercises the six Core revisions in the README, guarded reads, routed interruptions and private runtime pins. Also exercise unconfirmed roots, unpublished early V3 state and slow Run reads with an independent writer. Simulating absent shared locks only verifies refusal. Keep native Windows checks separate. The optional 5.4 reader does not change the ZIP pin. Use a full upstream Git checkout containing the reviewed commits in `tests/test_core_profiles.py`. Update those pins after reviewing new features. The preview runs in temporary projects and compares full file contents and timestamps. Recheck independent changes to private inventory, project rules, snapshots and coverage enforcement on a disposable project before promoting an upstream runtime.
+The compatibility suite exercises the six Core revisions in the [compatibility matrix](CLI.md#compatibility-and-upgrades), guarded reads, routed interruptions and private runtime pins. Also exercise unconfirmed roots, unpublished early V3 state and slow Run reads with an independent writer. Simulating absent shared locks only verifies refusal. Keep native Windows checks separate. The optional 5.4 reader does not change the ZIP pin. Use a full upstream Git checkout containing the reviewed commits in `tests/test_core_profiles.py`. Update those pins after reviewing new features. The preview runs in temporary projects and compares full file contents and timestamps. Recheck independent changes to private inventory, project rules, snapshots and coverage enforcement on a disposable project before promoting an upstream runtime.
 
 ## Replay the retry example
 

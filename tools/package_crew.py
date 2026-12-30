@@ -17,7 +17,10 @@ RUNTIME = ("scripts", "schemas", "references", "assets", "hosts", "skills",
            ".codex-plugin/plugin.json", ".claude-plugin/plugin.json")
 SKILL = "bot/skills/pyramid-crew"
 TEMPLATE = (
-    "LICENSE", "README.md", "prepare.py", "crew_check.py", "core_reader.py", "core_profile.py", "handoffs.py", "orca_run.py",
+    "LICENSE", "README.md", "README.zh-CN.md", "README.en.md", "CLI.md",
+    *(f"docs/readme/{figure}{lang}.svg" for figure in ("cover", "architecture")
+      for lang in ("", ".zh-CN", ".en")),
+    "prepare.py", "crew_check.py", "core_reader.py", "core_profile.py", "handoffs.py", "orca_run.py",
     "schemas/preview.schema.json", "schemas/handoff.schema.json", "bot/SOUL.md", f"{SKILL}/SKILL.md", f"{SKILL}/agents/openai.yaml",
     *(f"{SKILL}/references/{name}.md" for name in ("core", "planning", "dispatch", "verification", "orca", "recovery", "feedback")),
     *(f"teams/pyramid-{name}.team.json" for name in ("plan", "investigate", "verify", "retrospective")),
