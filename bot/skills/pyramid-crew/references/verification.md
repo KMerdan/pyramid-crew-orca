@@ -10,7 +10,7 @@ Separate completed assignment, integrated implementation, passed audit and deliv
 
 ## Recover Check
 
-For routed work an accepted implemented update starts Check automatically. Inspect `stage_checks` after updates and audits. Match every required review, proposed audit and receipt to the current candidate. On interruption preserve work, resolve prerequisites and follow installed model-routing and dispatch-recovery guidance for `models pending-checks --host HOST --project ROOT --json`. Avoid duplicate dispatch. Request fresh routed review for insufficient observations.
+For routed work an accepted implemented update starts Check automatically. Inspect `stage_checks` after updates and audits. Match every required review, proposed audit and receipt to the current candidate. On interruption preserve work, resolve prerequisites and follow installed model-routing and dispatch-recovery guidance for `models pending-checks --host HOST --project ROOT --json`. This can run and write. Never invoke it for status. Reuse ready receipts. Do not duplicate a running Check. Request fresh routed review for insufficient observations.
 
 ## Check proof and rules
 
@@ -20,7 +20,7 @@ If coverage is required, inspect current evidence. Only an authorized coordinato
 
 ## Rejoin through Pyramid
 
-Use `inspect --project ROOT --audit-readiness NODE --json` for the exact target. Refresh shared inspections at the effective boundary. Readiness alone grants no pass. Independently audit each implementation. Only the coordinator submits guarded results in the canonical root.
+During authorized execution check `inspect --project ROOT --audit-readiness NODE --json`. Block review on false or unknown. For status use [safe intake](core.md). Refresh shared inspections at the effective boundary. Readiness alone grants no pass. Independently audit each implementation. Only the coordinator submits guarded results in the canonical root.
 
 After full integration and prerequisite audits exercise the saved joint gate. Demonstrate the promised journey and inherited behavior before auditing the outcome. Recompute the frontier after batch audits. Close via lifecycle only when requested.
 

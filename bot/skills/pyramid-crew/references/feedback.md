@@ -19,4 +19,4 @@ Where advertised, Core's `inspect --snapshot` serves external consumers. Follow 
 - High usage → inspect supported model activity. Separate original requests, retries, repairs and accepted results. Compare measured totals separately from estimates. Unknown usage is not zero. Leave unmatched usage unassigned.
 - Lost project → treat authorized private inventory as last-known location only. Verify live identity and [recover](recovery.md). Without a supported interface skip inventory.
 
-For competing explanations use the [retrospective briefs](planning.md#ensemble) with bounded sanitized observations. Name missing signals. Propose one reversible staffing change, its expected effect and the metric to compare next time. Leave model choices, rules and gates to their owners.
+For competing explanations use the [retrospective briefs](planning.md#specialist-briefs) with bounded sanitized observations. Name missing signals. Propose one reversible staffing change, its expected effect and the metric to compare next time. Leave model choices, rules and gates to their owners.
