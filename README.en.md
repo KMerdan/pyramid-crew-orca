@@ -6,6 +6,8 @@
 
 [Import the bot](#import-the-bot) · [First prompt](#first-prompt) · [Architecture](#system-architecture) · [Try 5.4](#try-the-source-preview) · [Compatibility](#compatibility-and-upgrades)
 
+**Read-only editor** · [Pyramid Crew on Orca](https://orca.dev/plugins/kmerdan/pyramid-crew-orca) (`kmerdan.pyramid-crew-view`, v0.3.0) requires Orca desktop 1.4.328 or later. [Prepare a snapshot](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) and open the `.crew.json` file in its original worktree to see owners, verification and the next handoff. Import the bot separately.
+
 ## Import the bot
 
 | I want to… | Start with |

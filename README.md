@@ -6,6 +6,8 @@
 
 [Botを追加](#botを追加する) · [最初の依頼](#最初の依頼) · [システム構成](#システム構成) · [5.4で試す](#ソース版を試す) · [互換性](#互換性と更新)
 
+**読み取り専用のエディター**　[Orca の Pyramid Crew](https://orca.dev/plugins/kmerdan/pyramid-crew-orca)（`kmerdan.pyramid-crew-view`、v0.3.0）は、Orca デスクトップ 1.4.328 以降で使えます。[手順](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md)に沿って作成した `.crew.json` を元の作業ツリーで開くと、担当者、検証結果、次の引き継ぎを確認できます。Bot は別途追加してください。
+
 <a name="安装已发布版"></a>
 ## Botを追加する
 

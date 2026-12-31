@@ -1,12 +1,16 @@
 # Crew collaboration view
 
-The optional [Orca editor](../view/orca-plugin.json) displays a private `.crew.json` file in a worktree tab. The coordinator and active contributors appear beside the brief, task board, decision, handoff and file assignments. Switch between Japanese and English or reload the open document without writing to it. In **Continue in the original chat**, focus the read-only note to select the handoff. Choose the named chat in Orca and check the Run before replying.
+The optional [Orca editor](../orca-plugin.json) displays a private `.crew.json` file in a worktree tab. The coordinator and active contributors appear beside the brief, task board, decision, handoff and file assignments. Switch between Japanese and English or reload the open document without writing to it. In **Continue in the original chat**, focus the read-only note to select the handoff. Choose the named chat in Orca and check the Run before replying.
 
 The Bot, portable ZIP, Monitor and Monitor sidebar work independently. Without editor approval, continue in the original chat using the [native workflow](../bot/skills/pyramid-crew/references/orca.md). Closing the editor stops observation. It has no worker, model execution, mail access, network, clipboard write, storage or task controls.
 
+## Install the editor
+
+Open [Pyramid Crew on Orca](https://orca.dev/plugins/kmerdan/pyramid-crew-orca) on desktop 1.4.328 or later. Check the publisher and plugin key `kmerdan.pyramid-crew-view` before approving the editor. Disable any older local copy first. The plugin tag contains only the editor and its listing materials. The generator below lives in the [source checkout](https://github.com/KMerdan/pyramid-crew-orca/tree/main).
+
 ## Sources and limits
 
-Source check against Orca 1.4.328, host API 1.11. The production editor uses one capability, `workspace:read`. Review its full grant via `orca plugin inspect ./view --json` before considering local installation. The host can supply workspace details and terminal metadata. The editor uses the focused workspace ID only. It receives the complete contents of any matching document you open. Keep the file private and free of credentials, raw identifiers, transcripts and paths.
+Source check against Orca 1.4.328, host API 1.11. The production editor uses one capability, `workspace:read`. Review its full grant via `orca plugin inspect "$STAGE" --json` before considering local installation. The host can supply workspace details and terminal metadata. The editor uses the focused workspace ID only. It receives the complete contents of any matching document you open. Keep the file private and free of credentials, raw identifiers, transcripts and paths.
 
 | Display | Source and access | When to refresh and what can be missing |
 | --- | --- | --- |
@@ -25,12 +29,15 @@ Reload rereads the document. A new export is needed to observe changed Core or R
 
 Use a local Git worktree, the trusted Core 5.4 runtime with identity and rule inspection, and the original owner's authorized `inspect --identity` JSON. Follow [Core binding precautions](../CLI.md). A changed claim may require owner review. Never replace a refused prior with one taken from a copy. Keep private inputs and generated documents outside tracked files and `.pyramid/`.
 
-Set `PROJECT` to the original canonical absolute path, `RUNTIME` to the bound plugin or pin, `PRIOR` to the existing identity file, `WORKSPACE` to the exact local Orca `repo-id::absolute-path` without an `id:` prefix and `CANDIDATE` to the verified 12–64 character lowercase hexadecimal digest. Repeat `--node` for each selected task and gate, up to 16.
+Set `PROJECT` to the original canonical absolute path, `RUNTIME` to the bound plugin or pin, `PRIOR` to the existing identity file and `CANDIDATE` to the verified 12–64 character lowercase hexadecimal digest. Repeat `--node` for each selected task and gate, up to 16. Run from the Crew source checkout.
 
 ```sh
-python3 -B crew_view.py --project "$PROJECT" --runtime "$RUNTIME" --prior "$PRIOR" \
-  --workspace-id "$WORKSPACE" --candidate "$CANDIDATE" --node TASK-101
+orca worktree show --worktree "path:$PROJECT" --json |
+  python3 -B crew_view.py --project "$PROJECT" --runtime "$RUNTIME" --prior "$PRIOR" \
+    --worktree-stdin --candidate "$CANDIDATE" --node TASK-101
 ```
+
+Keep the CLI output local. The generator checks the host and original path, then hashes the path-free `address.worktree` identity Orca exposes to the sandbox. Regenerate older snapshots made with a raw path-based ID. A missing identity or a different worktree stops the export.
 
 This prints a Core-only document. To include team information, take its `basis` and prepare an approved [summary](../schemas/collaboration.schema.json) in a separate private JSON file. The following example uses placeholders. Set the actual UTC observation time, check all aliases against this round and remove any private detail. Use `null` or an empty list for unknown facts.
 
@@ -56,7 +63,7 @@ This prints a Core-only document. To include team information, take its `basis` 
 
 Use `Orchestrator`, `You` or an exact contributor alias for handoffs. Add `--summary "$SUMMARY"` to the command above and save successful stdout as a **new** private `.crew.json` document. The helper never modifies a file itself. It rejects a mismatched basis, unexpected fields and oversized input. The coordinator remains responsible for redaction. A basis binds this worktree, Core head, selected nodes and supplied candidate. It conveys no permission and cannot prove a Run belongs to a project.
 
-With the independently approved `view/` folder available in Orca desktop, open the file in the corresponding worktree and choose **Pyramid Crew**. The isolated frame requires desktop support. To roll back, close the tab and disable the optional editor. Existing native chats, identities and assignments remain with their owners.
+With the approved editor enabled in Orca desktop, open the file in the corresponding worktree and choose **Pyramid Crew**. The isolated frame requires desktop support. To roll back, close the tab and disable the optional editor. Existing native chats, identities and assignments remain with their owners.
 
 ## Reproduce the checks
 
@@ -64,9 +71,11 @@ From a trusted Crew checkout, set `PYRAMID_REPO` to a full local Core checkout c
 
 ```sh
 python3 -B -m unittest discover -s tests -p test_crew_view.py -v
-orca plugin validate ./view --json
-orca plugin inspect ./view --json
-orca plugin check ./view --json
+STAGE="$(mktemp -d)/editor"
+python3 -B tools/package_view.py "$STAGE"
+orca plugin validate "$STAGE" --json
+orca plugin inspect "$STAGE" --json
+orca plugin check "$STAGE" --json
 orca plugin test . --json
 ```
 

@@ -6,6 +6,8 @@
 
 [导入 Bot](#导入-bot) · [第一条指令](#第一条指令) · [系统架构](#系统架构) · [试用 5.4](#试用源码版) · [兼容性](#兼容性与升级)
 
+**只读编辑器**　[Orca 市场中的 Pyramid Crew](https://orca.dev/plugins/kmerdan/pyramid-crew-orca)（`kmerdan.pyramid-crew-view`，v0.3.0）需要 Orca 桌面版 1.4.328 或更高版本。按[操作指南](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md)生成 `.crew.json`，在原工作树中打开即可查看负责人、验证结果和下一步交接。Bot 需单独导入。
+
 ## 导入 Bot
 
 | 目的 | 选择 |
