@@ -28,6 +28,11 @@ def _partial(data):
     return any(data.get(key) for key in ("nextCursor", "hasMore", "truncated", "error"))
 
 
+def _uncertain(run, data):
+    """Compact CLI rows can omit Run IDs. Never ignore an explicit contradiction."""
+    return _partial(data) or data.get("runId", run) != run or data.get("run_id", run) != run
+
+
 def _payload(message):
     # The full native inbox encodes payload as JSON text. Some summaries decode it.
     data = message.get("payload")
@@ -52,11 +57,11 @@ def completion_step(run, task, dispatch, message, *, latest, candidate, observed
     payload = _payload(message)
     key = message.get("id")
     if (not _id(key, "msg") or key in handled
-            or _partial(message) or message.get("to", "run:" + run) != "run:" + run
-            or message.get("run_id") != run or message.get("runId", run) != run
-            or not payload or payload.get("taskId") != task or payload.get("dispatchId") != dispatch
+            or _uncertain(run, message) or message.get("to", "run:" + run) != "run:" + run
+            or message.get("run_id") != run
+            or not payload or _uncertain(run, payload) or payload.get("taskId") != task or payload.get("dispatchId") != dispatch
             or not _id(dispatch, "ctx") or not isinstance(latest, dict)
-            or _partial(latest) or latest.get("run_id") != run or latest.get("task_id") != task
+            or _uncertain(run, latest) or latest.get("run_id") != run or latest.get("task_id") != task
             or latest.get("id") != dispatch or latest.get("status") != "completed"
             or payload.get("outcome") != "succeeded"
             or not isinstance(candidate, str) or not re.fullmatch(r"[0-9a-f]{64}", candidate)
@@ -76,7 +81,7 @@ def reduce_run(run: str, watch: list[str], tasks: dict, inbox: dict, *, dispatch
     def recover(targets=()):
         return _action("recover_run", targets, "Reconcile tasks, dispatches and liveness before any retry.")
 
-    if _partial(tasks) or _partial(inbox):
+    if _uncertain(run, tasks) or _uncertain(run, inbox):
         return recover()
     rows = {}
     for row in tasks["tasks"]:
@@ -85,7 +90,7 @@ def reduce_run(run: str, watch: list[str], tasks: dict, inbox: dict, *, dispatch
         key = row["id"]
         if row.get("runId", run) != run:
             raise ValueError("Task belongs to a different Run.")
-        if key in rows:
+        if _uncertain(run, row) or key in rows:
             return recover([key])
         rows[key] = row
 
@@ -95,8 +100,8 @@ def reduce_run(run: str, watch: list[str], tasks: dict, inbox: dict, *, dispatch
         if not isinstance(message, dict) or message.get("to") != "run:" + run:
             raise ValueError("Cannot confirm the Run mailbox.")
         payload = _payload(message)
-        if (message.get("type") != "question" or message.get("questionStatus") != "pending"
-                or not isinstance(payload, dict) or not _id(payload.get("taskId"), "task")):
+        if (_uncertain(run, message) or message.get("type") != "question" or message.get("questionStatus") != "pending"
+                or not payload or _uncertain(run, payload) or not _id(payload.get("taskId"), "task")):
             return recover()
         key = payload["taskId"]
         current = rows.get(key, {})
@@ -109,7 +114,7 @@ def reduce_run(run: str, watch: list[str], tasks: dict, inbox: dict, *, dispatch
         if dispatch_lookup is not None and key not in pending:
             reply = dispatch_lookup(key)
             latest = reply.get("dispatch") if isinstance(reply, dict) else None
-            if (not isinstance(latest, dict) or _partial(reply) or _partial(latest)
+            if (not isinstance(latest, dict) or _uncertain(run, reply) or _uncertain(run, latest)
                     or latest.get("task_id") != key or latest.get("run_id") != run
                     or latest.get("status") not in ("dispatched", "running")
                     or dispatch is not None and dispatch != latest.get("id")):

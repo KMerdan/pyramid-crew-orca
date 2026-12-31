@@ -82,6 +82,8 @@ class ReceiptTests(unittest.TestCase):
                           dict(candidate="unknown", observed="unknown"), dict(message=dict(MESSAGE, id="invalid")),
                           dict(message=dict(MESSAGE, run_id="run_000000000000")),
                           dict(message=dict(MESSAGE, id=None)), dict(message=dict(MESSAGE, truncated=True)),
+                          dict(message=dict(MESSAGE, payload=dict(PAYLOAD, run_id="other"))),
+                          dict(message=dict(MESSAGE, payload=dict(PAYLOAD, truncated=True))),
                           dict(message=dict(MESSAGE, payload="{")), dict(message=dict(MESSAGE, payload={})),
                           dict(message=dict(MESSAGE, payload=dict(PAYLOAD, taskId="task_000000000000")))):
             data = dict(latest=LATEST, candidate=sha(b"current"), observed=sha(b"current"), handled=set(), message=MESSAGE)
@@ -104,6 +106,12 @@ class ReceiptTests(unittest.TestCase):
             self.assertEqual(advice(invalid), "recover_run")
         for flag in ("nextCursor", "truncated", "hasMore", "error"):
             self.assertEqual(advice(current, **{flag: True}), "recover_run")
+
+        for flags in (dict(truncated=True), dict(error="partial"), dict(run_id="other"),
+                      dict(runId="other"), dict(payload=dict(PAYLOAD, hasMore=True)),
+                      dict(payload=dict(PAYLOAD, runId="other"))):
+            with self.subTest(flags=flags):
+                self.assertEqual(advice(current, messages=[dict(question, **flags)]), "recover_run")
 
         def reply(result):
             return subprocess.CompletedProcess([], 0, json.dumps({"ok": True, "result": result}))
@@ -162,6 +170,8 @@ class CoordinationTests(unittest.TestCase):
             self.assertEqual([(e["node"], e["result"]) for e in rows if e["event"] == "audit"], [
                 ("TASK-101", "pass"), ("TASK-102", "pass"), ("GATE-290", "fail"),
                 ("TASK-102", "pass"), ("GATE-290", "pass"), ("OUTCOME-010", "pass"), ("INTENT-CR01", "pass")])
+        draft, = [e for e in resumed["timeline"] if e["event"] == "draft rechecked"]
+        self.assertEqual(resumed["merged"][draft["unmerged"]], 1)
         self.assertEqual(normal["merged"], resumed["merged"])
         self.assertEqual(normal["timeline"][-1]["candidate"], resumed["timeline"][-1]["candidate"])
 

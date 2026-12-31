@@ -268,6 +268,23 @@ class Replay:
         require(all(pending[n]["owner"] == ACTORS[n] and pending[n]["lease_active"] for n in self.batch),
                 "Lost author or lease")
         require(pending[TASK]["checkpoint_id"] and not (core.project / "storage.py").exists(), "Lost checkpoint")
+        # Lose the in-memory patch. A fresh reader must find the same checkpoint
+        # and lease. Compare the retained reference with the original local draft.
+        expected = sha(patches[0])
+        patches[0] = None
+        detail = json.loads(command(core.project, *PYTHON, core.plugin / "scripts/pyramid.py", "inspect",
+                                    "--project", core.project, "--continuation", TASK, "--full", "--json"))
+        current, = detail["nodes"]
+        saved = current["saved"]
+        require(current["node"] == TASK and current["owner"] == ACTORS[TASK] and current["lease_active"]
+                and saved["id"] == pending[TASK]["checkpoint_id"] and not saved["unavailable"],
+                "Checkpoint no longer matches the author")
+        copy, = saved["files"]
+        retained = Path(copy["copy"]).resolve()
+        require(retained.is_relative_to(core.box) and retained != patch and copy["sha256"] == expected
+                and sha(retained.read_bytes()) == expected == sha(patch.read_bytes()), "Changed draft")
+        patches[0] = patch.read_bytes()
+        self.event("draft rechecked", owner=ACTORS[TASK], unmerged=expected)
         tasks = dict(runId=RUN, tasks=[])
         inbox = dict(messages=[])
         if self.mode == "crew":

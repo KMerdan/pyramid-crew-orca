@@ -78,7 +78,7 @@ def observe(scenario, mode, revision):
                 and run["reports_processed"] == len(queries) == len(run["handoff_s"])
                 and 0 < run["elapsed_s"] and all(0 <= w <= run["elapsed_s"] for w in run["handoff_s"])
                 and all(events.count(e) == int(scenario == "recovery")
-                        for e in ("unconfirmed dispatch", "pending question", "restart before join"))
+                        for e in ("draft rechecked", "unconfirmed dispatch", "pending question", "restart before join"))
                 and len(run["merged"]) == (0 if small else 2)
                 and all(count == 1 for count in run["merged"].values())
                 and valid_journey(timeline, small) and audits == required

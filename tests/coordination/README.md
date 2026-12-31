@@ -45,8 +45,11 @@ finish.
   coverage policy or mandatory project rule. The timeline records the returned
   empty inspection list and refresh boundary.
 - `recovery` replays an unconfirmed dispatch and an unanswered question, saves
-  an unmerged patch via Core checkpoint, pauses and resumes the same actor,
-  and reloads the saved group before the joint audit. Compare the patch counts,
+  an unmerged patch via Core checkpoint and discards the in-memory patch.
+  A fresh CLI process checks the owner, lease, checkpoint and retained digest.
+  The coordinator compares the reference with the local draft, pauses and
+  resumes the same actor, and reloads the saved group before the joint audit.
+  Only the matching local draft is eligible for integration. Compare patch counts,
   failed and passing gates, and final candidate with `join`. `routed.py`
   exercises the separate Check interruption, including reuse in a new process.
 - `conflicts.py` reduces capacity and available worktrees, races the second
