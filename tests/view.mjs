@@ -66,7 +66,7 @@ async function open(t, fixture) {
     const bridge = window.bridge = {
       id: workspace, view, version: 1, mode: 'connected', calls: [], delayed: [],
       focus(id) { this.id = id; this.event({ context: id ? { workspaceId: id } : null }) },
-      replace(doc) { this.view = doc; this.version++; this.changed(this.file()) },
+      replace(doc, version = this.version + 1) { this.view = doc; this.version = version; this.changed(this.file()) },
       file() { return { version: this.version, content: { kind: 'text', text: JSON.stringify(this.view) } } },
     }
     window.orca = {
@@ -87,7 +87,10 @@ async function open(t, fixture) {
       host: {
         async call(method) {
           bridge.calls.push(method)
-          if (bridge.mode === 'denied') throw { code: 'capability_denied' }
+          if (bridge.calls.length === bridge.delayDenial) {
+            return new Promise((_, reject) => bridge.delayed.push(() => reject({ code: 'capability_denied' })))
+          }
+          if (bridge.mode === 'denied' || bridge.calls.length === bridge.denyOnCall) throw { code: 'capability_denied' }
           if (bridge.mode === 'offline') throw Error('not connected')
           return { workspaceId: bridge.id }
         },
@@ -210,6 +213,43 @@ test('untrusted fields stay text, missing briefing is unknown, narrow dark mode 
     await reopened.getByText(/要約を確認/).waitFor()
     assert.equal(await text(reopened), '')
   }
+})
+
+test('verified versions survive workspace switches and ignore mismatches and denied reads', async t => {
+  const A = sample('A'), B = sample('B')
+  const page = await open(t, A)
+  const show = async ({ workspace, view }, version) => {
+    await page.evaluate(({ workspace, view, version }) => {
+      if (bridge.id !== workspace) bridge.focus(workspace)
+      bridge.replace(view, version)
+    }, { workspace, view, version })
+    await page.locator('.cards').waitFor()
+    assert.ok((await text(page)).includes(view.candidate.slice(0, 12)))
+  }
+  const withheld = async reason => {
+    await page.getByText(reason).waitFor()
+    assert.equal(await text(page), '')
+  }
+  await show(A, 12)
+  await show(B, 1)
+  await show(A, 13)
+  await show(B, 2)
+  await page.evaluate(a => { bridge.focus(a.workspace); bridge.replace(a.view, 12) }, A)
+  await withheld(/一致しません/)
+  await show(A, 13)
+  await page.evaluate(b => bridge.replace(b.view, 99), B)
+  await withheld(/一致しません/)
+  await show(A, 14)
+  await show(B, 3)
+  // Deny the second context read, after decoding a newer document.
+  await page.evaluate(b => { bridge.denyOnCall = bridge.calls.length + 2; bridge.replace(b.view, 100) }, B)
+  await withheld(/読み取り権限/)
+  await show(B, 3)
+  await page.evaluate(b => { bridge.delayDenial = bridge.calls.length + 2; bridge.replace(b.view, 101) }, B)
+  await page.waitForFunction(() => bridge.delayed.length === 1)
+  await show(B, 4)
+  await page.evaluate(() => bridge.delayed.shift()())
+  assert.ok((await text(page)).includes(B.view.candidate.slice(0, 12)))
 })
 
 test('A → B → A, delayed document reads through loading, outage and recovery', async t => {

@@ -97,7 +97,7 @@ async function scope(workspaceId) {
 export function observe(api, publish) {
   let generation = 0
   let active
-  let newest = -1
+  const newest = new Map()
   let expiry
   const context = () => api.host.call('workspace.readContext')
   const refresh = async () => {
@@ -109,14 +109,16 @@ export function observe(api, publish) {
       if (token !== generation) return
       const id = focused?.workspaceId
       if (!id || (active !== undefined && id !== active)) return publish('workspace')
-      if (!Number.isSafeInteger(file.version) || file.version < newest) return publish('workspace')
-      newest = file.version
+      if (!Number.isSafeInteger(file.version) || file.version < 0) return publish('workspace')
       const view = decode(file.content)
       const workspace = await scope(id)
       if (token !== generation) return
       const current = await context()
       if (token !== generation) return
       if (workspace !== view.workspace || id !== current?.workspaceId) return publish('workspace')
+      // Only fully verified reads can advance this workspace's document version.
+      if (file.version < (newest.get(workspace) ?? 0)) return publish('workspace')
+      newest.set(workspace, file.version)
       const observed = view.summary?.as_of ?? view.as_of
       const remaining = Date.parse(observed) + 15 * 60000 - Date.now()
       if (remaining > 0) expiry = setTimeout(refresh, remaining)
