@@ -4,16 +4,16 @@
 
 ## Reproduce this candidate
 
-The product inputs are [0cdc4dbd](https://github.com/KMerdan/pyramid-crew-orca/commit/0cdc4dbde32bed89b218fb49e03a8fada62231a7). The accompanying report is outside the package. Tests used a fresh Git archive on macOS 27.2.1 arm64 with Orca 1.4.328, Python 3.12.13, Git 2.56.1 and Node 23.11.1. Task 5.4.0 at `90fec01ab8` supplied the native projects. The [compatibility suite](../CLI.md#compatibility-and-upgrades) also exercises six earlier reader profiles and older V3 project creators.
+The product inputs are [a6d0f735](https://github.com/KMerdan/pyramid-crew-orca/commit/a6d0f7350225c068430ce1004305ff3b7da360b8). The accompanying report is outside the package. Tests used a fresh Git archive on macOS 27.2.1 arm64 with Orca 1.4.328, Python 3.12.13, Git 2.56.1 and Node 23.11.1. Task 5.4.0 at `90fec01ab8` supplied the native projects. The [compatibility suite](../CLI.md#compatibility-and-upgrades) also exercises six earlier reader profiles and older V3 project creators.
 
 | Check | Result |
 | --- | --- |
 | `python3 -B -m unittest discover -s tests -v` with `PYRAMID_REPO` and `CREW_BROWSER=1` | 84 Python tests passed, no failures or skips. The linked test also ran five Chromium cases. |
 | `orca plugin validate view`, `inspect view`, `check view` and `test .` | Valid, two SDK tests passed. Five editor files, 23,699 bytes. Orca content hash `e539e4cf081a56510b3906981a9ea4c11e3b8910e917a0892be2ad0b94b9cfa7`. |
-| `python3 -B tools/package_crew.py --pyramid-repo "$PYRAMID_REPO"` twice | Identical 262-file archives. SHA-256 `effa15bc935e69cade849727795e44ecb8f2a7775cad38b64b9f18ed370ed65e`. |
+| `python3 -B tools/package_crew.py --pyramid-repo "$PYRAMID_REPO"` twice | Identical 262-file archives. SHA-256 `f1295c903f89063ce40d34b54fb5c5392935fbdf3183f26b28c0ae4d447a38e1`. |
 | `python3 -B tools/compare_coordination.py --pairs 4` | 24 completed samples on the same Task revision. See the paired results below. |
 
-One early macOS test compared two spellings of the same temporary path. The fixture now resolves that path before checking the exact invocation. A superseded trial encountered a legacy-state error during concurrent builds and was interrupted. The clean candidate passed that case and the full suite above.
+The early macOS fixture compared two spellings of one temporary path. Resolving that path preserved its strict command check. A superseded trial encountered a legacy-state error during concurrent builds and was interrupted. Both later full runs passed that case. Final review also caught partial question records that incorrectly led to reply advice. The helper now requests reconciliation.
 
 The [maintainer steps](../MAINTAINING.md#qualify-a-candidate) distinguish the copy, ZIP and editor. Keep host identifiers and raw messages private. Repeat native acceptance if the instructions, runtime, host, fixtures or routing change. Repeat the editor checks for any API, permission, binding or display change. Rebuild and verify every changed package.
 
@@ -29,7 +29,7 @@ The live exercise preceded the code freeze. The final helper was checked against
 | 13:11:59 | A reported file `d9c7358c0bd0` with 100 IDs and correct values, exit 0. Both reviewers caught the separate incorrect value at 073. |
 | 13:12:59–13:13:00 | Core put B in `needs-rework/failed` and A in `implemented/passed`. B's author must regenerate the delivery before fresh review. A's coordinator retains the intent decision. |
 
-The [redacted records](../tests/coordination/reviews.json) contain synthetic evidence only. Replaying the actual receipts through the helper permitted one inspection per case. Injected repeats, old candidate hashes, replaced Dispatches, wrong Runs and ordinary status messages required reconciliation. The coordinator reconciles effects before recording a message as handled. These were replayed controls. A regular project chat has no Bot Item. **CR03 remains open for live Item reuse.**
+The [redacted records](../tests/coordination/reviews.json) contain synthetic evidence only. Replaying the actual receipts through the helper permitted one inspection per case. Injected repeats, old candidate hashes, replaced Dispatches, wrong Runs and ordinary status messages required reconciliation. Incomplete or contradictory questions also required a new read before any reply advice. The coordinator reconciles effects before recording a message as handled. These were replayed controls. A regular project chat has no Bot Item. **CR03 remains open for live Item reuse.**
 
 Ten additional read-only assignments used the [portable briefs](../bot/skills/pyramid-crew/references/planning.md) on that Run. At most two specialists operated alongside the coordinator. No specialist claimed work or wrote to the graph.
 
@@ -46,10 +46,10 @@ Use one coordinator for a local read or a narrow change. Add one independent rev
 
 The [replays](../tests/coordination/README.md) ran with `54710c4092` and `90fec01ab8`. They use disposable Git worktrees, actual Core commands and an offline counted provider for routed tests. They exercise claims, audit and recovery. They do not measure a hosted model or prove a desktop restart.
 
-- **CR06.** Two first-group patches applied once in order at the authoritative root. Reducing capacity changed the additional writer ceiling from one to zero. Claim contention released only the first new claim, kept the other owner and launched zero Workers. Shared assets and overlapping output serialized. An out-of-scope patch stayed outside the root.
+- **CR06.** Two first-group patches applied once in order at the authoritative root. Reducing capacity changed the additional writer ceiling from one to zero. Claim contention released only the first new claim, kept the other owner and launched zero Workers. Shared assets and overlapping output suppressed the parallel group and called for serial work. An out-of-scope patch stayed outside the root.
 - **CR07.** An unchanged candidate used one Check across a restart. Proof repair used two Checks and one implementation. A defect or changed candidate used two Checks and two implementations. Both rejected the stale receipt. Approval denial stayed pending after one attempt. An offline Check recovered with two calls and one implementation. The waiting sibling sent zero requests before the prerequisite and one after its audit. The prerequisite had its own Check.
 - **CR08.** Storage and resume each passed alone. The joined candidate `909584205ce5` produced 101 rows with duplicate 050 after interruption and failed its gate. Repair reopened only the retry entry. The coordinator retained the storage check, repeated the affected review and joint gate on `4875c7e0f043`, then audited outcome and intent. The successful path returned all 100 records after exit 75 and two fresh processes. Both partial and full bad prefixes were refused without changing the file. The isolated plan had no shared inspection, mandatory project rule or coverage threshold.
-- **CR09.** The recovery case retained the original assignment, owner, pending question, saved patch, group and join gate. It reconciled uncertain dispatch before any retry. An automatic Check was interrupted and resumed separately. Repeated and late reports never authorized a second merge or stale acceptance.
+- **CR09.** The recovery case discarded its in-memory patch. A fresh Core CLI read supplied the original owner, lease, checkpoint and retained reference for comparison with the local draft. Only the matching local draft was integrated. The coordinator retained the original assignment, pending question, group and join gate. It reconciled uncertain dispatch before any retry. An automatic Check was interrupted and resumed separately. Repeated and late reports never authorized a second merge or stale acceptance.
 
 ## CR10–12 · Optional collaboration view
 
@@ -61,16 +61,16 @@ In two linked Git worktrees with matching task IDs and different candidates, swi
 
 ## CR13 · Matched scripted trials
 
-The table uses a separate run after local builds finished. An earlier four-pair run per scenario during concurrent builds also completed all 24 samples, with higher median times in every case. Each pair used the same plan, fixture, audit order and candidate digests, a three-seat ceiling, no model route, no native Worker and no Monitor. Order alternated. Times cover the local replay through the final audit. The second timing measures a scripted report-to-decision check. It excludes native wakeup and dispatch. Unmatched or incomplete pairs stay in the output and are excluded from medians.
+The table uses the final source in a separate run after the other local builds completed. Two earlier sets of 24 samples on the prior candidate also completed, one under higher concurrent load. The recovery fixture now includes a fresh process check, so results from different revisions are kept separate. Each pair used the same plan, fixture, audit order and candidate digests, a three-seat ceiling, no model route, no native Worker and no Monitor. Order alternated. Times cover the local replay through the final audit. The second timing measures a scripted report-to-decision check. It excludes native wakeup and dispatch. Unmatched or incomplete pairs stay in the output and are excluded from medians.
 
 | Case | Mode | Complete / attempted | Median time (s) | Median decision (ms) | Repairs |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Small | Core | 4 / 4 | 1.151 | 0.065 | 0 |
-| Small | Core + Crew | 4 / 4 | 1.195 | 0.175 | 0 |
-| Join | Core | 4 / 4 | 1.075 | 0.085 | 4 |
-| Join | Core + Crew | 4 / 4 | 1.243 | 0.148 | 4 |
-| Recovery | Core | 4 / 4 | 1.365 | 0.087 | 4 |
-| Recovery | Core + Crew | 4 / 4 | 1.542 | 0.114 | 4 |
+| Small | Core | 4 / 4 | 1.104 | 0.065 | 0 |
+| Small | Core + Crew | 4 / 4 | 1.131 | 0.166 | 0 |
+| Join | Core | 4 / 4 | 1.032 | 0.069 | 4 |
+| Join | Core + Crew | 4 / 4 | 1.187 | 0.141 | 4 |
+| Recovery | Core | 4 / 4 | 1.506 | 0.084 | 4 |
+| Recovery | Core + Crew | 4 / 4 | 1.686 | 0.122 | 4 |
 
 No required step was skipped and no injected fault was accepted. Both modes exposed the first failed join in each split run. The samples support no claim of a staffing speedup. No duplicate assignments or repeated patch applications occurred. Routed Check counts here are zero by design. Human reminders, live waiting, model consumption, estimates and unmatched usage are unknown. Real Worker comparisons would need the same proof threshold and measured usage per accepted outcome. Prefer the single-owner path while those measurements are missing.
 
