@@ -1,4 +1,0 @@
-interface:
-  display_name: "Pyramid Crew"
-  short_description: "Coordinate evidence-backed Pyramid tasks in Orca"
-  default_prompt: "Use $pyramid-crew to inspect a Pyramid project and suggest the next safe assignment without claiming it."
