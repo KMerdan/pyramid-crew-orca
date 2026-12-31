@@ -70,6 +70,10 @@ python3 -B crew_check.py --project "$PROJECT" --runtime "$RUNTIME" --json
 
 `crew_check.py` only gives advice. Confirm the original checkout with its coordinator when `requires_original_root=true`. Pause handoffs on `resolve_hold`. With `--run`, `not_read` means the Run was skipped and pending questions remain unknown.
 
+### See who acts next
+
+The source preview has an optional [read-only view](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) for a summary prepared by the coordinator. It shows worker reports and verification results separately. Reply and hand work over in the original chat. The view ships separately from the copy link and ZIP.
+
 ## Compatibility and upgrades
 
 The checks below apply to `0.3.0-preview` in this repository. For the published kit, follow the guide included in its ZIP.

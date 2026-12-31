@@ -42,8 +42,19 @@ implementation awaiting review from one blocked by missing evidence.
 | Finish two members while their saved gate is locked | Resolve the missing gate prerequisite. Execute the joint scenario and audit it separately. |
 | Give an implemented node a proof gap, then an actual defect | Preserve the implementation for proof. Repair the defect only after Core authorizes rework. |
 
-## Publish a clean copy
+## Qualify a candidate
 
-Compare the source with the standalone publisher in **Bot settings**. Keep only the template's Soul and one skill. Include no personal memory, linked projects, tools, schedules or local paths. Check the [setup note](SETUP-NOTE.md). Only the Soul and eight Markdown skill files travel through the link. Review the safety scan and all omissions. Use **Sharing → Share a copy → Update link** for the existing publisher. Never give recipients access to the publisher's machine.
+Run `python3 -B tools/compare_coordination.py --pairs 4` and retain all samples, including incomplete pairs. Check [recovery and joint acceptance](tests/coordination/README.md) and the [optional editor](docs/collaboration.md) independently. Keep private identities, full receipts, paths, transcripts and workspace documents outside the repository. Separate scripted transport, native Workers, SDK tests and installed host observations in the candidate report.
 
-Open **From a link…** and check the name, one skill with eight files, all four team briefs, and no accounts, tools or memory. Read the first and last line of every file in the recipient preview. A file count can include a name without its body. Keep the full skill within the tested preview budget. Exit the preview. Tag the reviewed commit, attach the checked ZIP to its GitHub release and record any changes to existing installations in the release notes.
+| Route | Contents | Check separately |
+| --- | --- | --- |
+| Test copy link | Soul, one skill and seven reference documents with four sets of expert instructions | Body of every file, host version, agent and project permissions, local Task |
+| ZIP | The same instructions, Task 5.3.0, helper CLI, presets, guides and licenses | Archive digest, pinned Task commit, exact file list and any required notices |
+| Source checkout | Compatibility tests, optional summary generator and read-only editor | Identity-capable Core for a bound read, separate editor review and approval |
+
+Use a disposable publisher and a clean recipient for the link rehearsal. Check the [setup note](SETUP-NOTE.md). Exclude personal memory, tools, schedules, linked projects, credentials and local paths. Review the sharing scan and all omissions. Leave the public link alone.
+
+1. In **From a link…**, preview a test copy. Import it under a new name. Compare all nine documents with the candidate using the [recipient steps](CLI.md#change-a-recipient-copy-safely). Check the first and last lines if an export is unavailable. A count alone can hide an empty body.
+2. In an isolated project use only the approved Task runtime and native Orca Workers. Run the passing and failing CR01 cases without helpers, Monitor or team presets. Record whether the original coordinator wakes and the same Item is reused. Remove no existing runtime.
+3. Rehearse the upgrade beside an edited copy. Verify settings, original ownership and successful return to the previous copy. Stop on unexplained changes.
+4. Record the candidate commit, ZIP SHA-256, component versions, platforms, outstanding host checks and rollback conditions. Recheck any changed inputs. Tagging, publishing a release and updating the public link each need a separate decision.

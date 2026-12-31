@@ -75,6 +75,10 @@ python3 -B crew_check.py --project "$PROJECT" --runtime "$RUNTIME" --json
 `crew_check.py` は分担案を返すだけです。`requires_original_root=true` の場合は、元の進行役に作業場所を確認してください。`resolve_hold` の間は引き継ぎを止めます。`--run` で `not_read` が返ったら、未回答の質問は元のチャットで確認してください。
 
 <a name="compatibility-and-upgrades"></a>
+### 担当者と次の作業を確認する
+
+ソース版では、調整役が用意した要約を[読み取り専用の画面](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md)で確認できます。作業の報告と検証結果を分けて表示します。返信や引き継ぎは元のチャットで行ってください。画面は任意で、共有リンクやZIPには含まれません。
+
 ## 互換性と更新
 
 以下の確認手順は、このリポジトリの `0.3.0-preview` 向けです。公開版を使う場合は、ダウンロードしたZIPに同梱の手順を確認してください。

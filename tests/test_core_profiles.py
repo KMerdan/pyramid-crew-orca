@@ -54,7 +54,8 @@ def runtime(revision, folder):
         cwd=os.environ["PYRAMID_REPO"])
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         archive.extractall(folder)
-    return folder / "plugins/pyramid-task"
+    # The reader invokes the canonical CLI path. macOS TMPDIR can start with the /var alias.
+    return (folder / "plugins/pyramid-task").resolve()
 
 
 def snapshot(folder):

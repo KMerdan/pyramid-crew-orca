@@ -29,7 +29,7 @@ The Bot coordinates and dispatches in the original chat using the [native wake l
 
 - **Run access.** Only request `--run` in the original chat for an authorized local Run. Crew needs a published head and a successful Core comparison against the authorized original `--prior FILE`. An identity-capable reader rejects missing or mismatched prior observations. An explicit prior that the reader cannot compare also stops the preview. Keep the project binding.
 - **Skipped Run.** The bundled 5.3.0 reader lacks identity comparison. With `--run` it skips Orca at both the original root and any copy. Unpublished state also prevents a Run read. When local facts are available, `run_observation=not_read` leaves tasks and questions unknown. The original coordinator must check them in the original chat. The handoff stays `resolve_hold` with empty targets and zero worker ceiling. Any `first_group` is a local Core observation only. Omit `--run` for ordinary project progress.
-- **Observed Run.** Crew releases the project lock before using the trusted absolute `ORCA_CLI_COMMAND` to read Tasks and pending questions. It reacquires the lock and repeats Core checks. A changed binding, changed context or failed Orca read discards the whole result. `run_observation=observed` includes successful reads with no tasks. Without `--run` the field is absent. Use `--watch` to select outstanding Tasks, or omit it for all Tasks. Reconcile reports before dropping a Task. Check the latest Dispatch, candidate, authorization and liveness in the owning chat before acting.
+- **Observed Run.** Crew releases the project lock before using the trusted absolute `ORCA_CLI_COMMAND` to read Tasks and pending questions. For a pending question it also checks the latest Dispatch with `dispatch-show --task`. A missing or stale Dispatch requires reconciliation in the original chat. It reacquires the lock and repeats Core checks. A changed binding, changed context or failed Orca read discards the whole result. `run_observation=observed` includes successful reads with no tasks. Without `--run` the field is absent. Use `--watch` to select outstanding Tasks, or omit it for all Tasks. Reconcile reports before dropping a Task. Check the latest Dispatch, candidate, authorization and liveness in the owning chat before acting.
 - **Core.** Use `--batch` once per previous member, even after it disappears from the frontier, and `--join` only for its saved gate. Reconcile existing Check receipts before any new review. Core counts pending audit gates separately from implemented tasks awaiting verification. If the original batch is unknown, recover the binding before launching replacements. Check proof freshness, resolve prerequisites, run the joint scenario and independently audit it. A prior defect may remain in history after a repair.
 - **Capacity.** Supply host capacity, approved budget and occupied seats outside this group. Count isolated worktrees including the retained writer. Default to zero verified worktrees. The worker ceiling applies to additional graph builders. Use a separate budget check before adding reviewers.
 
@@ -45,9 +45,17 @@ Use the [preview schema](schemas/preview.schema.json) shipped with this helper. 
 
 During each Core read phase the helper holds the existing project lock in shared mode and runs trusted Python reads with bytecode and usage disabled. It rejects unexpected writes and subprocesses, except Git identity reads. This precaution requires a trusted Python, Git and Core installation. It cannot isolate hostile code. A missing lock, busy writer, inaccessible project, changed binding, pending recovery or incomplete required contract stops the preview. Never run bare validate or ordinary inspect to work around a refusal. The owner can separately use the bound Core to resolve interrupted reselection via validate or a storage switch via storage recovery.
 
+## Check a handoff
+
+In the original Run, match the Task and latest Dispatch to the saved worktree, node, author and candidate. A completion message may carry a failing test. Inspect the actual exit status and the final file before submitting an independent audit. When replaying a receipt, verify prior effects before proceeding. The helper does not consume mail or maintain a second task ledger.
+
+The optional [collaboration view](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) reads a private coordinator summary. Return to the original chat to reply. Keep the document out of Git and shared packages.
+
 ## Measure improvement
 
 Compare similar accepted user journeys under the same proof requirements. Measure elapsed time to acceptance, time from a report to the next assignment or explicit blocker, and repeated work per accepted journey. Track regressions, reopened findings and missed required checks alongside time. Keep unresolved outcomes visible. Count only attributable usage. A smaller sample or missing observations cannot establish a gain.
+
+From a full source checkout, set `PYRAMID_REPO` to the reviewed Task Git repository and run `python3 -B tools/compare_coordination.py --pairs 4`. The [reproducible comparison](https://github.com/KMerdan/pyramid-crew-orca/tree/main/tests/coordination) alternates the order for each scenario and fails if either side misses a required check. Only matched pairs count toward timing. Worker wait and model usage remain unknown in a scripted replay.
 
 ## Optional export for existing Ensemble users
 
@@ -68,3 +76,10 @@ The portable runtime remains pinned to [v5.3.0](https://github.com/KMerdan/pyram
 [Monitor](https://github.com/KMerdan/pyramid-monitor) supplies optional observations. Its [Orca sidebar](https://github.com/KMerdan/pyramid-monitor-orca) displays them. No service, collector, registration or background schedule starts on import.
 
 For an existing copy, settle active work, compare the [bot source](bot/) with the version you installed and merge only reviewed changes to `SOUL.md` and `skills/pyramid-crew/`. Preserve local edits, credentials, memory, permissions, presets and runtime pins. Start a new chat. Reimporting creates another bot. See the [release checks](https://github.com/KMerdan/pyramid-crew-orca/blob/main/MAINTAINING.md).
+
+### Change a recipient copy safely
+
+1. Keep the existing Bot, edited Soul, local settings and project binding. Finish or pause open work in its original chat. Record the owner and the next step there.
+2. Preview the new copy under a different name. Review all nine document bodies. On a trusted source checkout, `python3 -B tools/verify_copy.py /path/to/recipient-text` compares a separate export containing only `SOUL.md` and the eight Markdown files below `skills/pyramid-crew/`. It never opens Orca. A missing, changed or extra entry gives exit 1. A link or unreadable export gives exit 2.
+3. Verify the runtime pin and agent permissions separately. Test a disposable project in a new chat before moving new requests. Reapply only the local changes you chose. The copy and the ZIP leave a project's existing Core untouched.
+4. If a document differs unexpectedly, a dependency is missing or the original owner cannot be established, stop the trial. Close the trial view and select the previous Bot and its original chat. Keep pending work with its owner. Never copy runtime state or reuse a trial receipt in the original project.

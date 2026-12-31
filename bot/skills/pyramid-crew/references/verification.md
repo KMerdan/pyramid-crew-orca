@@ -10,21 +10,26 @@ Separate completed assignment, integrated implementation, passed audit and deliv
 
 ## Recover Check
 
-For routed work an accepted implemented update starts Check automatically. Inspect `stage_checks` after updates and audits. Match every required review, proposed audit and receipt to the current candidate. On interruption preserve work, resolve prerequisites and follow installed model-routing and dispatch-recovery guidance for `models pending-checks --host HOST --project ROOT --json`. This can run and write. Never invoke it for status. Reuse ready receipts. Do not duplicate a running Check. Request fresh routed review for insufficient observations.
+Without a route use a fresh read-only Worker. On routed work, including retained work, implementation starts Check. Read every `stage_checks` entry after update and audit.
+
+- `running` → wait. `superseded` → refresh. Discard stale outputs. Never substitute a native opinion for a required receipt.
+- `ready` → match binding, packet and candidate, even after restart. Inspect output, reason, sibling findings and refused legacy receipts. Reuse valid results without new sends. Submit the unchanged verdict with a fresh audit guard.
+- `waiting` or `retryable` → keep the implementation. Resolve prerequisites or packet budget first. Follow Core model-routing and dispatch-recovery for `models pending-checks --host HOST --project ROOT --json`. This can send and write. Never run for status.
+- Denied, unconfirmed or context request → stop. Verify prior delivery and obtain an owner decision bound to the current hold before each resend. Switch models or hosts only by approved Core reselection.
 
 ## Check proof and rules
 
-Check actual paths, applicable principles, source fingerprints and environment against the bound audit and development-harness contracts. Revalidate shared proof after integration. Match formal obligations to observed behavior.
+Recheck actual paths, rules, environment, harness fingerprints, shared proof and formal claims against integrated behavior.
 
-If coverage is required, inspect current evidence. Only an authorized coordinator with a capable runtime and approved runner may use guarded `coverage --collect` for the exact context and version. It runs commands and writes evidence. Keep it out of previews. Distinguish a recorded non-pass from failed collection. Keep the gate blocked if required proof is unavailable. Stale passes and dashboard figures cannot override blockers.
+For required coverage inspect current proof. Only the authorized coordinator may run guarded `coverage --collect` on the exact version and context with a supported, approved runner. It executes and writes. Skip in previews. Distinguish non-pass from collection failure. Block on either or missing evidence.
 
 ## Rejoin through Pyramid
 
-During authorized execution check `inspect --project ROOT --audit-readiness NODE --json`. Block review on false or unknown. For status use [safe intake](core.md). Refresh shared inspections at the effective boundary. Readiness alone grants no pass. Independently audit each implementation. Only the coordinator submits guarded results in the canonical root.
+During execution check `inspect --project ROOT --audit-readiness NODE --json`. Block a pass on false or unknown. Record demonstrated failures per Core. After every member lands refresh shared inspections once at the saved effective boundary, then address remaining blockers. Independently audit each implementation. Only the coordinator submits guarded results in the canonical root.
 
 After full integration and prerequisite audits exercise the saved joint gate. Demonstrate the promised journey and inherited behavior before auditing the outcome. Recompute the frontier after batch audits. Close via lifecycle only when requested.
 
-- **proof_gap** — Refresh evidence without reclaiming implemented work.
+- **proof_gap** — Keep implementation. Have a verifier collect missing facts for each failed ID, then request a fresh routed audit where required.
 - **implementation_defect** — Preserve reproduction. After Core authorizes repair use the original coordinating chat and settled author via `orchestration send --to dispatch:<id> --subject <title> --body-file <brief>`. Link its Item when applicable. Use fresh checks, guards and independent reviewers.
 - **External prerequisite** — Name the condition to resume. [Recover](recovery.md) interrupted transfers.
 

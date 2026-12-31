@@ -4,7 +4,7 @@ Resolve `orca` via the installed orchestration skill. Read `skills get orchestra
 
 ## Items and decisions
 
-Handle quick answers and previews alone. Skip Item writes in previews. For commitments reuse the linked Item or search by request URL. Keep one per deliverable, including standalone reviews. Leave graph nodes in Pyramid.
+Skip Items for quick answers or previews. For each commitment verify the linked Item ID or search by request URL in this bot. Create only if absent. Keep its Run in the original chat. Never match by title or repeat an uncertain creation.
 
 ```sh
 orca bot item list --link "$URL"
@@ -29,19 +29,21 @@ Use `bot item done <n> --note <evidence>` only after meeting the Item criterion.
 
 For missing or remote projects follow `placement-and-remote`. Use `host list`, `project setups --environment` and `agent installed`. Verify host, project identity, worktree and actual base. Respect agent choices and data boundaries. Count authorized cross-bot specialists, share minimal facts and retain Core ownership.
 
-Keep one project coordinator in the existing workspace. If a supervised worker coordinates, count the parent bot against capacity and keep it as reporting contact. Without nested dispatch, have the worker execute serially. When independent review is required, have the parent bot launch a fresh read-only reviewer once capacity frees. Return evidence to the coordinator for routed checks and submission. Without independent capacity keep the gate pending.
+Count a supervising parent bot as reporting contact. Without nesting, its coordinator worker executes serially. The parent can launch a fresh read-only reviewer when capacity frees. Return evidence to the coordinator for routed checks and submission. Without independent capacity keep the gate pending.
 
 ## Wake loop
 
-Use [dispatch](dispatch.md) for approved work. Give each task a named next owner and wake condition. Keep its Run, Task, latest Dispatch, Core node, original batch, join and candidate together privately.
+Follow [dispatch](dispatch.md). In each brief include this return protocol.
 
-1. On a wake process all receipts. Follow `next`. Match Run, Task and latest Dispatch. Deduplicate only the same message ID. Read `task-list --environment local --run ID`, then `dispatch-show --environment local --task ID` for uncertain matches. Do not consume another chat's mail. A late or duplicate reply prompts reconciliation only.
-2. Unblock questions first. Recover unanswered ones via `inbox --environment local --terminal run:ID --pending-questions`. Answer in scope with `reply --id ID --body TEXT`. Keep the original thread while awaiting owner decisions.
-3. Read actual results including failing checks. Reconcile before retry. Integrate valid changes once. [Verify](verification.md) each implemented member and the saved joint outcome before a new group. For a blocked sibling continue independent authorized work.
-4. Recheck any existing ready Orca Task before assigning it. Never duplicate it with a new spec. If no authorized action remains, record the blocker, owner and resumption condition. End the turn per receipt. No polling.
+> Follow the Worker preamble. If blocked, use `ask`, then end your turn. Resume on the original reply. Use `send --type worker_done` once with Task, Dispatch, candidate, outcome, check exits and evidence. A completed investigation can report a failing test. Plain status never wakes the coordinator.
 
-Workers follow the preamble. Use `ask` and yield when blocked. At completion use `send --type worker_done` once with Task, Dispatch, outcome and evidence. Plain status does not wake the coordinator.
+In the original coordinator chat follow receipt `next` and process every wake.
 
-For local Tasks use `crew_check.py --project ROOT --runtime RUNTIME --prior FILE --run RUN --watch TASK` only with authorized continuity and a published head. On `run_observation=not_read` keep the hold. Have the original coordinator check tasks and questions in the original chat. Discard changed bindings. After reconciliation omit Run flags and check each saved `--batch NODE` with any `--join GATE`. Never match by title.
+1. Match the [private checkpoint](recovery.md#private-checkpoint) to `task-list --environment local --run ID` and `dispatch-show --environment local --task ID`. Reconcile uncertain, cancelled and late results. Never consume another chat's mail.
+2. Answer pending questions first, including handled mail found via `inbox --environment local --terminal run:ID --pending-questions`. Use `reply --id MESSAGE --body TEXT`. For an owner decision send a holding note with `--thread-id MESSAGE` to the asking Dispatch. Wait for the decision before replying.
+3. Distinguish status, escalation and worker_done. On completion inspect actual results, exit codes and remaining proof. Check message ID and already integrated patch before acting. Reconcile duplicates without repeating effects. Record the disposition. [Verify](verification.md) every integrated member and saved join before another batch.
+4. Reuse existing ready Tasks after rechecking prerequisites. Continue safe siblings. Name next action, owner and wake condition or exact blocker. End the turn on wait. No polling.
+
+For local Tasks use `crew_check.py --project ROOT --runtime RUNTIME --prior FILE --run RUN --watch TASK` only with authorized continuity and a published head. On `run_observation=not_read` keep the hold. Have the original coordinator check tasks and questions in the original chat. Discard changed bindings. After reconciliation omit Run flags and check each saved `--batch NODE` with any `--join GATE`.
 
 Use Waiting only for external dependencies. When authorized use bounded `automations watch-pr`, link it to the Item and compare head and checks on wake. Never enable recurring checks or approve a PR by default.

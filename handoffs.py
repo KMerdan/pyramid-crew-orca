@@ -45,7 +45,9 @@ def _proof_step(node, row, *, legacy, joint=False):
         return step("reconsider_plan", "Reproduce the contract conflict before replanning.", target)
     if reasons - {"implementation_defect", "proof_gap", "interruption"}:
         return step("inspect_detail", "Classify the unresolved observation before acting.", target)
-    if joint and "implementation_defect" in reasons:
+    # A reimplemented gate keeps its previous failed check until the next audit.
+    # Require the reviewer to settle it on the new candidate instead of ordering another repair.
+    if joint and "implementation_defect" in reasons and (row["verification"] != "pending" or row["holds"]):
         return step("inspect_detail", "Locate the affected component before requesting repair.", target)
     # Legacy plans lack machine-bound proofs. An independent reviewer still needs
     # actual evidence, but missing bindings alone are expected on those plans.
@@ -61,7 +63,7 @@ def _proof_step(node, row, *, legacy, joint=False):
     if not focus["ready"] or focus["blockers"]:
         return step("resolve_dependencies", "Inspect prerequisites and advance only the required inputs.", target)
     if joint:
-        return step("joint_review", "Exercise the combined journey on the integrated candidate and audit it.",
+        return step("joint_review", "Exercise the combined journey and resolve prior failures in the new audit.",
                     target, "independent_reviewer")
     return step("review", "Reconcile existing Check receipts first. Independently review the integrated result.",
                 target, "independent_reviewer")
