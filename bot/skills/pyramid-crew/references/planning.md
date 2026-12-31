@@ -11,11 +11,15 @@
 
 Start with what a user can do now. Work backward from success to evidence and forward from available inputs to the earliest complete journey. Preserve constraints, alternatives, non-goals, dependencies, write boundaries, proof expiry and recovery. Schedule shared setup first and joint checks where parts meet.
 
-For each specialist name the obstacle, input, output, exclusions and proof. Give shared files one owner. For example, agree on retry semantics before separating storage and UI. Retry a partial import on the integrated build. Missing proof needs a verifier. Duplicate rows need a repair. Reassign freed seats to independent review.
+## Staff the obstacle
+
+- One seat. Build a local label fix yourself. Another discovery pass adds no evidence. Free a seat later for any required independent check.
+- Two. Ask Reproducer to isolate duplicate rows. If unresolved, reuse that seat for Tracer on the same snapshot. Return repair to the settled author.
+- Three. Give Architect and Verifier the same proposed contract separately. For Build use native executors, one owner per shared file. After they finish, give Behavior and Integration fresh, independent contexts on the integrated build.
 
 ## Specialist briefs
 
-Use [native supervised workers](orca.md#wake-loop). Send only the relevant brief. Choose one specialist if sufficient. Use two when they provide distinct evidence. Keep claims and routed Check with the coordinator.
+Send each [worker](orca.md#wake-loop) one obstacle, the relevant inputs and brief. Stop on its report or missing input. Keep claims with the coordinator and honor all four Core routes.
 
 ### Pyramid Plan · Team
 

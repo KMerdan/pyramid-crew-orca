@@ -2,9 +2,13 @@
 
 Start with [safe intake](core.md) and the original Orca chat. Check project identity, current intent and revision, owner, lease, paused handoff, candidate content, resources and outstanding checks. Treat a Bot Item, a private checkpoint, a saved handoff and a current claim as different records. A newly imported bot inherits none of their authority.
 
+## Private checkpoint
+
+Before sending and after each receipt keep the owning chat, Item, Run, request, Task, latest Dispatch and question/message IDs with their dispositions. Bind worktree, intent, node, actor, frozen base, patch digest, integration result, original group, join, refresh boundary and evidence references. Use Core working checkpoints for drafts. Keep private details off the Item.
+
 ## Reconcile a dispatch
 
-1. Match the workspace, Core node, actor, expected candidate, Run, task and latest Dispatch. Read the relevant receipt. Use the installed `recovery-and-cleanup` guide. Read only the affected Run and worker, for example
+1. Check Core continuation and actual changes first, then match the saved assignment and outstanding [questions](orca.md#wake-loop). Use the installed `recovery-and-cleanup` guide. Read only the affected Run and worker, for example
 
 ```sh
 orca orchestration run-show --environment local --id "$RUN" --json

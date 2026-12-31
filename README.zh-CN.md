@@ -70,6 +70,10 @@ python3 -B crew_check.py --project "$PROJECT" --runtime "$RUNTIME" --json
 
 `crew_check.py` 只给建议。看到 `requires_original_root=true`，请先和原协调者核对项目。遇到 `resolve_hold` 就暂停交接。带 `--run` 时，`not_read` 表示还没读到 Run，有没有待答问题也未知。
 
+### 查看下一步由谁接手
+
+源码预览版提供可选的[只读协作视图](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md)。协调者提供摘要，视图分开展示成员回报和验收结论。答疑和交接仍在原会话完成。分享链接和 ZIP 均不包含此视图。
+
 ## 兼容性与升级
 
 以下行为适用于本仓库的 `0.3.0-preview`。使用已发布的便携版时，请以 ZIP 内的说明为准。
