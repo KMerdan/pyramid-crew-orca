@@ -12,3 +12,4 @@ bot/bot.json
 bot/AGENTS.md
 bot/CLAUDE.md
 bot/.claude/
+/.orca/

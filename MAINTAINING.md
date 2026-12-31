@@ -58,3 +58,9 @@ Use a disposable publisher and a clean recipient for the link rehearsal. Check t
 2. In an isolated project use only the approved Task runtime and native Orca Workers. Run the passing and failing CR01 cases without helpers, Monitor or team presets. Record whether the original coordinator wakes and the same Item is reused. Remove no existing runtime.
 3. Rehearse the upgrade beside an edited copy. Verify settings, original ownership and successful return to the previous copy. Stop on unexplained changes.
 4. Record the candidate commit, ZIP SHA-256, component versions, platforms, outstanding host checks and rollback conditions. Recheck any changed inputs. Tagging, publishing a release and updating the public link each need a separate decision.
+
+## Community catalog
+
+The [Orca directory](https://orca.dev/plugins/add) reads the root manifest of the newest version tag. Prepare an install-only commit with the reviewed source commit as its parent. Use the new directory produced by `python3 -B tools/package_view.py "$STAGE"` (see the [editor checks](docs/collaboration.md)) as the entire root of that commit. Keep the source branch intact. The listing guide becomes the package README.
+
+Run `orca plugin validate . --json`, `orca plugin inspect . --json`, `orca plugin check . --json` and `orca plugin release-entry . --json` in a clean checkout of the package commit. Check the file list, grants and content hash against the staged folder. The tag must match the manifest (currently `v0.3.0`). Keep the `orca-plugin` topic on the public repository. Use a new version for updates and leave older tags in place.

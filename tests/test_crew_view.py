@@ -9,7 +9,8 @@ import tempfile
 import unittest
 
 from test_core_profiles import MAIN, ROOT, private_env, runtime, snapshot
-from crew_view import approved
+from crew_view import approved, workspace_digest
+from tools.package_view import package
 
 
 def briefing(view, alias):
@@ -25,9 +26,56 @@ def briefing(view, alias):
     }
 
 
+def orca_row(project, alias):
+    key = "wt2:local:fixture-" + alias
+    return {"path": str(project), "hostId": "local", "repoId": "fixture", "id": f"fixture::{project}",
+            "identity": {"key": key, "executionHostId": "local"},
+            "address": {"environment": "local", "worktree": "identity:" + key}}
+
+
+def worktree_show(row):
+    return json.dumps({"ok": True, "result": {"worktree": row}})
+
+
 class SummaryTests(unittest.TestCase):
+    def test_frame_identity_is_bound_to_the_local_path_and_host(self):
+        project = Path("/synthetic/A")
+        row = orca_row(project, "A")
+
+        def digest(data):
+            return workspace_digest(worktree_show(data).encode(), project)
+
+        self.assertEqual(digest(row), sha256(b"identity:wt2:local:fixture-A").hexdigest())
+        for patch in ({"repoId": "", "id": "::/synthetic/A"}, {"path": "/synthetic/B"}, {"id": "fixture::/synthetic/B"}, {"hostId": "ssh:other"},
+                      {"identity": orca_row(project, "B")["identity"]},
+                      {"address": {"environment": "local", "worktree": row["id"]}}):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                digest({**row, **patch})
+
+    def test_marketplace_package_is_editor_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp) / "editor"
+            package(stage)
+            manifest = json.loads((stage / "orca-plugin.json").read_bytes())
+            self.assertEqual((manifest["publisher"], manifest["id"], manifest["version"]),
+                             ("kmerdan", "pyramid-crew-view", "0.3.0"))
+            self.assertEqual(manifest["license"], "Apache-2.0")
+            editor, = manifest["contributes"]["customEditors"]
+            self.assertEqual(editor["entry"], "view/index.html")
+            self.assertEqual(editor["extensions"], [".crew.json"])
+            self.assertEqual(len(manifest["screenshots"]), 2)
+            expected = {"orca-plugin.json", "LICENSE", "README.md", editor["entry"], "view/view.js",
+                        "view/snapshot.js", "view/style.css", manifest["icon"], manifest["cover"]["path"],
+                        *(shot["path"] for shot in manifest["screenshots"])}
+            self.assertEqual({p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()}, expected)
+            for name in expected:
+                source = ROOT / ("marketplace/README.md" if name == "README.md" else name)
+                self.assertEqual((stage / name).read_bytes(), source.read_bytes())
+            with self.assertRaises(FileExistsError):
+                package(stage)
+
     def test_document_only(self):
-        plugin = json.loads((ROOT / "view/orca-plugin.json").read_text())
+        plugin = json.loads((ROOT / "orca-plugin.json").read_text())
         self.assertEqual(plugin["execution"], "sandboxed-ui")
         self.assertEqual(plugin["capabilities"], [{"kind": "workspace:read"}])
         self.assertEqual(list(plugin["contributes"]), ["customEditors"])
@@ -104,15 +152,15 @@ class LinkedViews(unittest.TestCase):
         record = self.core(project, "inspect", "--identity")
         self.assertEqual(record["identities"]["checkout"]["kind"], "linked")
         prior.write_text(json.dumps(record))
-        return dict(project=project, prior=prior, workspace=f"fixture::{project}", candidate=sha256(data).hexdigest())
+        return dict(project=project, prior=prior, workspace=orca_row(project, alias), candidate=sha256(data).hexdigest())
 
     def read(self, project, prior, workspace, candidate, summary=None, invalid=False):
         before = snapshot(self.root)
         result = subprocess.run(
             [sys.executable, "-B", ROOT / "crew_view.py", "--runtime", self.plugin, "--project", project,
-             "--prior", prior, "--workspace-id", workspace, "--candidate", candidate, "--node", "TASK-101",
+             "--prior", prior, "--worktree-stdin", "--candidate", candidate, "--node", "TASK-101",
              *(["--summary", summary] if summary else [])], cwd=self.root, env=self.env, capture_output=True,
-            text=True, timeout=40)
+            text=True, input=worktree_show(workspace), timeout=40)
         self.assertEqual(snapshot(self.root), before)
         self.assertNotRegex(result.stdout + result.stderr, r"/Users/|/tmp/|/home/|private-|GUARD-|CTX-")
         self.assertEqual(result.returncode, int(invalid), result.stdout or result.stderr)
@@ -166,7 +214,7 @@ class LinkedViews(unittest.TestCase):
             self.assertEqual(view["tasks"][0]["id"], "TASK-101")
             self.assertEqual(view["tasks"][0]["claimed"], alias == "A")
             self.assertEqual(view["tasks"][0]["execution"], "working" if alias == "A" else "implemented")
-            cases[alias] = {"workspace": case["workspace"], "view": view}
+            cases[alias] = {"workspace": case["workspace"]["address"]["worktree"], "view": view}
         self.assertNotEqual(cases["A"]["view"]["location"], cases["B"]["view"]["location"])
         for key in ("summary", "candidate", "prior", "workspace"):
             self.read(**{**b, key: a[key]}, invalid=True)

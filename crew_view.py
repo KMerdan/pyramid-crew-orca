@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 from core_profile import identity, rule_view
 from core_reader import reader
@@ -110,15 +111,33 @@ def task(facts, context, node):
     }
 
 
+def workspace_digest(raw, project):
+    """Match the original local checkout before hashing the ID visible to the isolated frame."""
+    require(len(raw) <= LIMIT)
+    envelope = json.loads(raw, object_pairs_hook=unique)
+    require(envelope["ok"] is True)
+    row = envelope["result"]["worktree"]
+    identity = row["identity"]
+    address = row["address"]
+    require(row["hostId"] == identity["executionHostId"] == address["environment"] == "local")
+    require(re.fullmatch(r"[^/:\s]+", row["repoId"]))
+    require(row["path"] == str(project) and row["id"] == f'{row["repoId"]}::{project}')
+    key = identity["key"]
+    require(re.fullmatch(r"wt2:local:[A-Za-z0-9._-]{1,128}", key))
+    require(address["worktree"] == "identity:" + key)
+    return sha256(address["worktree"].encode()).hexdigest()
+
+
 def project(args):
     nodes = check_nodes(args.node)
     require(1 <= len(nodes) <= 16 and all(len(node) <= 80 for node in nodes))
     require(re.fullmatch("[0-9a-f]{12,64}", args.candidate))
     prior = args.prior.expanduser().absolute()
+    # Read the CLI envelope before taking a shared project lock.
+    require(not sys.stdin.isatty())
+    raw = sys.stdin.buffer.read(LIMIT + 1)
     with reader(args.project.expanduser(), args.runtime.expanduser(), prior) as binding:
-        # A local Orca Git worktree selector is <repo id>::<absolute root>.
-        repo, _, root = args.workspace_id.partition("::")
-        require(re.fullmatch(r"[^/:\s]+", repo) and root == str(binding.project))
+        workspace = workspace_digest(raw, binding.project)
         facts, _, context, observed, rules = _intake(binding, prior, link_run=False)
         require(binding.head and observed and observed[1] in ("main", "linked", "separate")
                 and rules["status"] == "observed")
@@ -130,7 +149,7 @@ def project(args):
         require(len(intent) <= 80 and intent == binding.plan["intent"]["id"])
         view = {
             "schema": "pyramid-crew-view-v1",
-            "workspace": sha256(args.workspace_id.encode()).hexdigest(),
+            "workspace": workspace,
             "location": observed[2], "candidate": args.candidate, "intent": intent,
             "graph_version": context["graph_version"], "plan_revision": context["plan_revision"],
             "lifecycle": summary["lifecycle"]["status"], "closure_ready": summary["closure_ready"],
@@ -153,7 +172,8 @@ def main():
     parser.add_argument("--project", type=Path, required=True, help="Original local Git worktree")
     parser.add_argument("--runtime", type=Path, required=True, help="Bound Core with identity and rules")
     parser.add_argument("--prior", type=Path, required=True, help="Owner's prior inspect --identity record")
-    parser.add_argument("--workspace-id", required=True, help="Original Orca repo-id::absolute-path")
+    parser.add_argument("--worktree-stdin", action="store_true", required=True,
+                        help="Read orca worktree show --json for this local project from stdin")
     parser.add_argument("--candidate", required=True, help="Coordinator-confirmed candidate digest (12–64 lowercase hex)")
     parser.add_argument("--node", action="append", required=True, help="Core node to show (repeat, up to 16)")
     parser.add_argument("--summary", type=Path, help="Approved redacted JSON matched to this basis")

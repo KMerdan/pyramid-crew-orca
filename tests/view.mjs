@@ -24,7 +24,7 @@ after(async () => { await browser?.close() })
 const iso = offset => new Date(Date.now() + offset).toISOString().slice(0, 19) + 'Z'
 const sha = value => createHash('sha256').update(value).digest('hex')
 function sample(alias = 'A') {
-  const workspace = 'test::/synthetic/' + alias
+  const workspace = 'identity:wt2:local:fixture-' + alias
   const basis = sha('basis-' + alias)
   const view = {
     schema: 'pyramid-crew-view-v1', workspace: sha(workspace), location: sha(alias).slice(0, 16),

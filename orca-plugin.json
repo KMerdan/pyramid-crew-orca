@@ -1,0 +1,56 @@
+{
+  "manifestVersion": 2,
+  "id": "pyramid-crew-view",
+  "publisher": "kmerdan",
+  "name": "Pyramid Crew",
+  "version": "0.3.0",
+  "description": "Open a .crew.json snapshot to see task owners, verification and the next handoff in the original local worktree. The Crew bot and snapshot generator are separate.",
+  "author": {
+    "name": "KMerdan",
+    "url": "https://github.com/KMerdan"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/KMerdan/pyramid-crew-orca",
+  "homepage": "https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md",
+  "icon": "marketplace/icon.png",
+  "cover": {
+    "path": "marketplace/cover.png",
+    "alt": "Pyramid Crew showing the reviewer and task board for a sample CSV import."
+  },
+  "screenshots": [
+    {
+      "path": "marketplace/board-ja.png",
+      "alt": "Japanese Crew board showing the active reviewer, tasks and next handoff.",
+      "caption": "Japanese · Sample team"
+    },
+    {
+      "path": "marketplace/board-en.png",
+      "alt": "English Crew board with verification, decisions and file assignments.",
+      "caption": "English · Sample team"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.328"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    }
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "collaboration",
+        "title": "Pyramid Crew",
+        "extensions": [
+          ".crew.json"
+        ],
+        "entry": "view/index.html",
+        "contentKind": "text",
+        "frame": "isolated"
+      }
+    ]
+  }
+}
