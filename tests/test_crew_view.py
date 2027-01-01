@@ -65,7 +65,7 @@ class SummaryTests(unittest.TestCase):
             panel, = manifest["contributes"]["panels"]
             self.assertEqual(editor["entry"], "view/index.html")
             self.assertEqual(editor["extensions"], [".crew.json"])
-            fixed = {"orca-plugin.json", "LICENSE", "README.md", "core_reader.py", "core_profile.py",
+            fixed = {"orca-plugin.json", "LICENSE", "README.md", "core_reader.py", "core_profile.py", "crew_check.py", "handoffs.py", "orca_run.py",
                      "crew_board.py", editor["entry"], "view/view.js",
                      "view/snapshot.js", "view/style.css", manifest["icon"], manifest["cover"]["path"],
                      *(shot["path"] for shot in manifest["screenshots"])}
