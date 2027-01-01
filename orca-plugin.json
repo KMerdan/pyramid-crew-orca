@@ -1,45 +1,69 @@
 {
   "manifestVersion": 2,
   "id": "pyramid-crew-view",
-  "publisher": "kmerdan",
   "name": "Pyramid Crew",
-  "version": "0.3.0",
-  "description": "Open a .crew.json snapshot to see task owners, verification and the next handoff in the original local worktree. The Crew bot and snapshot generator are separate.",
+  "version": "0.4.0",
+  "description": "See who is working on your Pyramid Task plan and what comes next, then review a proposed team and start it from the sidebar. Requires Pyramid Task 5.4, Python 3.10 or later and a local Git worktree.",
   "author": {
     "name": "KMerdan",
     "url": "https://github.com/KMerdan"
   },
   "license": "Apache-2.0",
   "repository": "https://github.com/KMerdan/pyramid-crew-orca",
-  "homepage": "https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md",
+  "homepage": "https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md",
   "icon": "marketplace/icon.png",
   "cover": {
     "path": "marketplace/cover.png",
-    "alt": "Pyramid Crew showing the reviewer and task board for a sample CSV import."
+    "alt": "Pyramid Crew sidebar with sample data: a team’s next step on the left, the screen for starting a team on the right."
   },
   "screenshots": [
     {
       "path": "marketplace/board-ja.png",
-      "alt": "Japanese Crew board showing the active reviewer, tasks and next handoff.",
-      "caption": "Japanese · Sample team"
+      "alt": "Japanese sidebar. Left: the next step and a team, one member reported but not yet checked. Right: a proposed team with its tasks and first seats.",
+      "caption": "Japanese · Team and proposal, sample data"
     },
     {
       "path": "marketplace/board-en.png",
-      "alt": "English Crew board with verification, decisions and file assignments.",
-      "caption": "English · Sample team"
+      "alt": "English sidebar. Left: the next step and a team, one member reported but not yet checked. Right: a proposed team with its tasks and first seats.",
+      "caption": "English · Team and proposal, sample data"
     }
   ],
   "engines": {
     "orca": ">=1.4.328"
   },
-  "execution": "sandboxed-ui",
+  "execution": "trusted-worker",
   "pluginApi": 1,
   "capabilities": [
     {
       "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "agent:launch"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
     }
   ],
   "contributes": {
+    "panels": [
+      {
+        "id": "team",
+        "title": "Pyramid Crew",
+        "icon": "bot",
+        "entry": "panel/index.html",
+        "ui": "html",
+        "whenHidden": "close"
+      }
+    ],
     "customEditors": [
       {
         "id": "collaboration",
@@ -51,6 +75,31 @@
         "contentKind": "text",
         "frame": "isolated"
       }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.changed"
+      }
+    ],
+    "settings": [
+      {
+        "key": "coreRuntime",
+        "title": "Pyramid Task folder",
+        "type": "string",
+        "default": "",
+        "description": "Absolute path of the trusted Pyramid Task plugin. Leave empty to use the newest installed copy."
+      },
+      {
+        "key": "pythonPath",
+        "title": "Python",
+        "type": "string",
+        "default": "",
+        "description": "Absolute path of Python 3.10 or later. Leave empty to find python3 by itself."
+      }
     ]
-  }
+  },
+  "main": "panel/worker.ts"
 }

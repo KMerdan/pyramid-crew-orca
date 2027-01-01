@@ -1,21 +1,23 @@
-# Crew collaboration view
+# Crew snapshot editor
+
+This page is about the `.crew.json` editor. For the live view of a team and for starting one, see the [sidebar guide](sidebar.md#english). Both come with the same plugin, and the editor works as before.
 
 The optional [Orca editor](../orca-plugin.json) displays a private `.crew.json` file in a worktree tab. The coordinator and active contributors appear beside the brief, task board, decision, handoff and file assignments. Switch between Japanese and English or reload the open document without writing to it. In **Continue in the original chat**, focus the read-only note to select the handoff. Choose the named chat in Orca and check the Run before replying.
 
-The Bot, portable ZIP, Monitor and Monitor sidebar work independently. Without editor approval, continue in the original chat using the [native workflow](../bot/skills/pyramid-crew/references/orca.md). Closing the editor stops observation. It has no worker, model execution, mail access, network, clipboard write, storage or task controls.
+The Bot, portable ZIP, Monitor and Monitor sidebar work independently. Without editor approval, continue in the original chat using the [native workflow](../bot/skills/pyramid-crew/references/orca.md). Closing the editor stops observation. The editor itself has no worker, model execution, mail access, network, clipboard write, storage or task controls.
 
 ## Install the editor
 
-Open [Pyramid Crew on Orca](https://orca.dev/plugins/kmerdan/pyramid-crew-orca) on desktop 1.4.328 or later. Check the publisher and plugin key `kmerdan.pyramid-crew-view` before approving the editor. Disable any older local copy first. The plugin tag contains only the editor and its listing materials. The generator below lives in the [source checkout](https://github.com/KMerdan/pyramid-crew-orca/tree/main).
+Open [Pyramid Crew on Orca](https://orca.dev/plugins/kmerdan/pyramid-crew-orca) on desktop 1.4.328 or later. Check the publisher and plugin key `kmerdan.pyramid-crew-view` before approving the plugin. Disable any older local copy first. From version 0.4.0 the plugin also contains the sidebar, which runs as a trusted worker and asks for [more access](../README.en.md#access). Version 0.3.0 contains only the editor. The generator below lives in the [source checkout](https://github.com/KMerdan/pyramid-crew-orca/tree/main).
 
 ## Sources and limits
 
-Source check against Orca 1.4.328, host API 1.11. The production editor uses one capability, `workspace:read`. Review its full grant via `orca plugin inspect "$STAGE" --json` before considering local installation. The host can supply workspace details and terminal metadata. The editor uses the focused workspace ID only. It receives the complete contents of any matching document you open. Keep the file private and free of credentials, raw identifiers, transcripts and paths.
+Source check against Orca 1.4.328, host API 1.11. The editor uses one capability, `workspace:read`. The other capabilities in the manifest belong to the sidebar. Review its full grant via `orca plugin inspect "$STAGE" --json` before considering local installation. The host can supply workspace details and terminal metadata. The editor uses the focused workspace ID only. It receives the complete contents of any matching document you open. Keep the file private and free of credentials, raw identifiers, transcripts and paths.
 
 | Display | Source and access | When to refresh and what can be missing |
 | --- | --- | --- |
 | Worktree and candidate | Editor document with a digest of the local Orca workspace ID. `workspace.readContext` checks focus. The helper checks the original Core identity and uses the coordinator's candidate digest. | Opening, changing workspace or document, and manual reload clear old results before reading. Unknown focus, mismatched ID, denied access or a failed read hides the board. |
-| Participants | The coordinator names actual contributors for selected nodes. Direct `agents.list` and `agent.status.changed` require `agent:read`, which this editor omits. | Refresh the briefing when someone joins, leaves or reports. A terminal's `done` state says nothing about audit success. No briefing means unknown membership. |
+| Participants | The coordinator names actual contributors for selected nodes. Direct `agents.list` and `agent.status.changed` require `agent:read`, which this editor does not use. | Refresh the briefing when someone joins, leaves or reports. A terminal's `done` state says nothing about audit success. No briefing means unknown membership. |
 | Brief | The coordinator summarizes the agreed goal and acceptance criteria from the Item or original conversation. | Refresh after a scope change. Unconfirmed goal or criteria display as unknown. |
 | Run, Task and Dispatch | The original coordinator checks local Run tasks and the latest Dispatch, then supplies aliases for this candidate. The editor API has no Run or Dispatch method. | Refresh at assignment, cancellation and return. A missing alias stays unknown. Never join by task title. |
 | Task board and audit | Guarded Core `inspect --node`, `--status NODE` and `--summary` supply execution, verification, joint gate, proof gap, lifecycle and closure readiness. | Rebuild after every transition. Missing Core identity, inconsistent facts or a changed binding stop export. A reported member, a verified node and a completed intent have distinct meanings. |
@@ -63,7 +65,7 @@ This prints a Core-only document. To include team information, take its `basis` 
 
 Use `Orchestrator`, `You` or an exact contributor alias for handoffs. Add `--summary "$SUMMARY"` to the command above and save successful stdout as a **new** private `.crew.json` document. The helper never modifies a file itself. It rejects a mismatched basis, unexpected fields and oversized input. The coordinator remains responsible for redaction. A basis binds this worktree, Core head, selected nodes and supplied candidate. It conveys no permission and cannot prove a Run belongs to a project.
 
-With the approved editor enabled in Orca desktop, open the file in the corresponding worktree and choose **Pyramid Crew**. The isolated frame requires desktop support. To roll back, close the tab and disable the optional editor. Existing native chats, identities and assignments remain with their owners.
+With the approved plugin enabled in Orca desktop, open the file in the corresponding worktree and choose **Pyramid Crew**. The isolated frame requires desktop support. To roll back, close the tab and disable the plugin. This also removes the sidebar. Running teams continue. Existing native chats, identities and assignments remain with their owners.
 
 ## Reproduce the checks
 

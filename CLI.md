@@ -49,7 +49,7 @@ During each Core read phase the helper holds the existing project lock in shared
 
 In the original Run, match the Task and latest Dispatch to the saved worktree, node, author and candidate. A completion message may carry a failing test. Inspect the actual exit status and the final file before submitting an independent audit. When replaying a receipt, verify prior effects before proceeding. The helper does not consume mail or maintain a second task ledger.
 
-The optional [collaboration view](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) reads a private coordinator summary. Return to the original chat to reply. Keep the document out of Git and shared packages.
+The [Crew sidebar](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md#english) shows a team live in Orca and can start one. It needs none of these commands. The optional [snapshot editor](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) reads a private coordinator summary. Return to the original chat to reply. Keep the document out of Git and shared packages.
 
 ## Measure improvement
 

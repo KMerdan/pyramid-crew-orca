@@ -13,3 +13,4 @@ bot/AGENTS.md
 bot/CLAUDE.md
 bot/.claude/
 /.orca/
+/node_modules

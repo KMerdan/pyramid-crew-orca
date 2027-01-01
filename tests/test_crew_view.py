@@ -52,36 +52,44 @@ class SummaryTests(unittest.TestCase):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 digest({**row, **patch})
 
-    def test_marketplace_package_is_editor_only(self):
+    def test_package_holds_only_reviewed_runtime_files(self):
         with tempfile.TemporaryDirectory() as tmp:
-            stage = Path(tmp) / "editor"
+            stage = Path(tmp) / "plugin"
             package(stage)
             manifest = json.loads((stage / "orca-plugin.json").read_bytes())
-            self.assertEqual((manifest["publisher"], manifest["id"], manifest["version"]),
-                             ("kmerdan", "pyramid-crew-view", "0.3.0"))
+            # Orca derives the publisher, so a local copy never replaces the installed one.
+            self.assertNotIn("publisher", manifest)
+            self.assertEqual((manifest["id"], manifest["version"]), ("pyramid-crew-view", "0.4.0"))
             self.assertEqual(manifest["license"], "Apache-2.0")
             editor, = manifest["contributes"]["customEditors"]
+            panel, = manifest["contributes"]["panels"]
             self.assertEqual(editor["entry"], "view/index.html")
             self.assertEqual(editor["extensions"], [".crew.json"])
-            self.assertEqual(len(manifest["screenshots"]), 2)
-            expected = {"orca-plugin.json", "LICENSE", "README.md", editor["entry"], "view/view.js",
-                        "view/snapshot.js", "view/style.css", manifest["icon"], manifest["cover"]["path"],
-                        *(shot["path"] for shot in manifest["screenshots"])}
-            self.assertEqual({p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()}, expected)
-            for name in expected:
+            fixed = {"orca-plugin.json", "LICENSE", "README.md", "core_reader.py", "core_profile.py", "crew_check.py", "handoffs.py", "orca_run.py",
+                     "crew_board.py", editor["entry"], "view/view.js",
+                     "view/snapshot.js", "view/style.css", manifest["icon"], manifest["cover"]["path"],
+                     *(shot["path"] for shot in manifest["screenshots"])}
+            staged = {p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()}
+            self.assertLessEqual(fixed | {manifest["main"], panel["entry"]}, staged)
+            for name in staged - fixed:
+                self.assertRegex(name, r"^(panel/[\w/.-]+\.(ts|css|html)|bot/skills/pyramid-crew/[\w/.-]+\.md)$")
+                self.assertNotRegex(name, r"\.(test|d)\.ts$")
+            for name in staged:
                 source = ROOT / ("marketplace/README.md" if name == "README.md" else name)
                 self.assertEqual((stage / name).read_bytes(), source.read_bytes())
             with self.assertRaises(FileExistsError):
                 package(stage)
 
-    def test_document_only(self):
+    def test_access_is_exactly_what_the_owner_reviews(self):
         plugin = json.loads((ROOT / "orca-plugin.json").read_text())
-        self.assertEqual(plugin["execution"], "sandboxed-ui")
-        self.assertEqual(plugin["capabilities"], [{"kind": "workspace:read"}])
-        self.assertEqual(list(plugin["contributes"]), ["customEditors"])
-        self.assertNotIn("main", plugin)
+        self.assertEqual(plugin["execution"], "trusted-worker")
+        self.assertEqual([c["kind"] for c in plugin["capabilities"]],
+                         ["workspace:read", "workspace:write", "agent:read", "agent:launch", "storage:own", "settings:own"])
+        self.assertEqual(set(plugin["contributes"]), {"panels", "customEditors", "events", "settings"})
+
+    def test_snapshot_editor_stays_document_only(self):
         source = "\n".join(path.read_text() for path in (ROOT / "view").glob("*.js"))
-        self.assertNotRegex(source, r"applyEdit|setViewState|innerHTML|localStorage|fetch\(|agents\.list")
+        self.assertNotRegex(source, r"applyEdit|setViewState|innerHTML|localStorage|fetch\(|agents\.list|plugin\.request")
 
     def test_summary_binds_redacted_notes_to_selected_nodes_and_basis(self):
         with tempfile.TemporaryDirectory() as tmp:
