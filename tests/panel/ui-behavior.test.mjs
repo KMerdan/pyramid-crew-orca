@@ -144,19 +144,21 @@ test('a workspace switch clears the board at once and drops the late reply', asy
   const page = await open(t)
   await page.evaluate(() => sim.held.add('crew.board'))
   await act(page, 'refresh').click()
-  await page.evaluate(async () => {
+  const cleared = await page.evaluate(async () => {
     const { scenes } = await import('/dev/sample.ts')
-    sim.workspace('ws-b')
+    sim.held.delete('crew.board')
     sim.answers['crew.board'] = () => ({ ...scenes.ready(), workspace: { id: 'ws-b', name: '別の場所', branch: 'main' } })
+    sim.workspace('ws-b')
+    return document.body.innerText
   })
-  assert.doesNotMatch(await page.locator('body').innerText(), /ミナト|CSV/)
-  // Both boards were asked for before the answers were swapped, so both name workspace A.
-  // Release only the first: it belongs to the old workspace.
-  await page.evaluate(() => sim.workspace('ws-c'))
-  await page.evaluate(() => sim.release('crew.board'))
+  assert.doesNotMatch(cleared, /ミナト|CSV/)
   await page.getByText('別の場所').waitFor()
+  // The reply for the old workspace comes last.
+  await page.evaluate(() => sim.release('crew.board'))
   await settled(page)
-  assert.doesNotMatch(await page.locator('body').innerText(), /ミナト/)
+  const text = await page.locator('body').innerText()
+  assert.match(text, /別の場所/)
+  assert.doesNotMatch(text, /ミナト/)
 })
 
 test('late proposal and launch replies do not cross a switch', async (t) => {
