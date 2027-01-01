@@ -1,0 +1,141 @@
+// Decisions about a board, without any page. main.ts and the views only draw.
+import type { Board, Member, NextStep, Problem, Question, TaskRow, TaskState, TeamRun } from '../protocol.ts'
+import { seatName, t } from './words.ts'
+
+export type Screen = 'no-workspace' | 'remote' | 'missing' | 'unreadable' | 'no-plan' | 'board'
+
+const tools: Problem[] = ['orca-cli-missing', 'python-missing', 'core-missing']
+const planProblems: Problem[] = ['python-missing', 'core-missing', 'core-unsupported', 'core-unreadable', 'core-changed']
+const orcaProblems: Problem[] = ['orca-cli-missing', 'orca-unreachable', 'orca-partial']
+
+/** A readable half is always worth showing, so a full-page message needs an empty board. */
+export function screen(board: Board): Screen {
+  if (!board.workspace) return 'no-workspace'
+  if (board.problems.includes('remote-workspace')) return 'remote'
+  if (board.runs.length || board.project.state === 'ready') return 'board'
+  if (board.problems.some((p) => tools.includes(p))) return 'missing'
+  return board.project.state === 'none' ? 'no-plan' : 'unreadable'
+}
+
+export const planProblem = (board: Board): Problem =>
+  board.problems.find((p) => planProblems.includes(p)) ?? 'core-unreadable'
+
+export const teamUncertain = (board: Board) => board.problems.some((p) => orcaProblems.includes(p))
+
+export const live = (board: Board) => board.runs.filter((run) => run.state !== 'settled')
+export const settled = (board: Board) => board.runs.filter((run) => run.state === 'settled')
+
+/** The worker still decides. This only avoids offering a start that it must refuse. */
+export const canStart = (board: Board) =>
+  board.project.state === 'ready' && board.project.lifecycle === 'active' && !live(board).length && !teamUncertain(board)
+
+export const people = (run: TeamRun) => (run.coordinator ? [run.coordinator, ...run.members] : run.members)
+
+export function findMember(board: Board, key: string | null): Member | null {
+  if (key === null) return null
+  for (const run of board.runs) for (const member of people(run)) if (member.key === key) return member
+  return null
+}
+
+const attention: Member['state'][] = ['failed', 'lost', 'waiting', 'unknown', 'working', 'starting', 'reported']
+export const ordered = (members: Member[]) =>
+  [...members].sort((a, b) => attention.indexOf(a.state) - attention.indexOf(b.state))
+
+/** Questions go to the coordinator, so its chat is where an answer lands. */
+export function answerKey(run: TeamRun, question: Question): string | null {
+  if (run.coordinator?.openable) return run.coordinator.key
+  const asker = run.members.find((m) => m.key === question.from)
+  return asker?.openable ? asker.key : null
+}
+
+// What is stuck comes first, accepted work last.
+const order: TaskState[] = ['blocked', 'needs-rework', 'awaiting-check', 'working', 'paused', 'ready', 'verified']
+export const groups = (tasks: TaskRow[]) =>
+  order.map((state) => ({ state, tasks: tasks.filter((task) => task.state === state) })).filter((g) => g.tasks.length)
+
+export const titleOf = (board: Board, id: string) => board.project.tasks.find((task) => task.id === id)?.title ?? null
+
+/** Titles of the named tasks, or null when none of them is on the board. */
+function subject(board: Board, nodes: string[]): string | null {
+  const title = nodes.map((id) => titleOf(board, id)).find((found) => found !== null)
+  if (title == null) return null
+  const rest = nodes.length - 1
+  const name = short(title, 60)
+  return t(`「${name}」${rest ? `ほか${rest}件` : ''}`, `“${name}”${rest ? ` and ${rest} more` : ''}`)
+}
+
+const short = (text: string, limit: number) => (text.length > limit ? text.slice(0, limit - 1) + '…' : text)
+export const who = (member: Member) => short(member.name, 40) || (member.seat ? seatName(member.seat) : t('メンバー', 'A member'))
+
+export function nextSentence(board: Board): string {
+  const running = live(board)
+  if (running.length && running.every((run) => run.dismissable)) return t('前に頼んだチームが動いているか確かめてください。', 'Check whether the team you started is running.')
+  const { code, owner, member: key, nodes } = board.next
+  const asker = code === 'answer-question' ? firstQuestion(board)?.question.from ?? key : key
+  const member = findMember(board, asker)
+  const name = member && who(member)
+  const task = subject(board, nodes)
+  const you = owner === 'you'
+  const sentences: Record<NextStep['code'], () => string> = {
+    'answer-question': () => you
+      ? name ? t(`${name}の質問に答えてください。`, `Answer the question from ${name}.`) : t('届いている質問に答えてください。', 'Answer the open question.')
+      : name ? t(`${name}の質問に、進行役が答える番です。`, `The coordinator needs to answer ${name}.`) : t('届いている質問に、進行役が答える番です。', 'The coordinator needs to answer an open question.'),
+    'wait-for-team': () => task
+      ? t(`チームが${task}を進めています。`, `The team is working on ${task}.`)
+      : t('チームが作業を進めています。', 'The team is working.'),
+    'review-report': () => you
+      ? name ? t(`${name}の報告を確認してください。`, `Review the report from ${name}.`) : t('届いた報告を確認してください。', 'Review the new report.')
+      : name ? t(`${name}の報告が届きました。進行役が内容を確かめます。`, `${name} reported. The coordinator checks it next.`) : t('報告が届きました。進行役が内容を確かめます。', 'A report arrived. The coordinator checks it next.'),
+    reconcile: () => task
+      ? t(`${task}に途中の作業が残っています。続けるか手放すかを決めてください。`, `${task} has unfinished work. Decide whether to continue or release it.`)
+      : t('途中の作業が残っています。続けるか手放すかを決めてください。', 'Some work is unfinished. Decide whether to continue or release it.'),
+    'run-check': () => task
+      ? t(`${task}は実装が終わりました。次は検証です。`, `${task} is built. Its check comes next.`)
+      : t('実装が終わりました。次は検証です。', 'The work is built. Its check comes next.'),
+    'start-team': () => task
+      ? t(`${task}に着手できます。`, `${task} is ready to start.`)
+      : t('次のタスクに着手できます。', 'The next task is ready to start.'),
+    'resolve-blocker': () => task
+      ? t(`${task}が止まっています。原因を取り除いてください。`, `${task} is stuck. Clear what blocks it.`)
+      : name ? t(`${name}の作業が止まっています。チャットで原因を確認してください。`, `${name} is stuck. Check the chat for the reason.`) : t('止まっているタスクがあります。原因を取り除いてください。', 'A task is stuck. Clear what blocks it.'),
+    'confirm-close': () => t('検証はすべて終わりました。計画を完了してよいか確認してください。', 'Every check is done. Confirm that the plan can be closed.'),
+    complete: () => t('この計画は完了しました。', 'This plan is complete.'),
+    'no-plan': () => t('まだ計画がありません。Pyramid Task に計画づくりを頼んでください。', 'There is no plan yet. Ask Pyramid Task to make one.'),
+    unknown: () => running.length
+      ? t('次にすることを判断できません。進行役のチャットで確認してください。', 'The next step is unclear. Check the coordinator’s chat.')
+      : t('次にすることを判断できません。少し待ってから更新してください。', 'The next step is unclear. Wait a moment, then refresh.'),
+  }
+  return sentences[code]()
+}
+
+export function nextOwner(board: Board): string {
+  const { owner, member: key } = board.next
+  const member = findMember(board, key)
+  if (owner === 'you') return t('あなたの番です', 'Your turn')
+  if (owner === 'coordinator') return t('進行役の番です', 'Coordinator’s turn')
+  if (owner === 'member') return member ? t(`${who(member)}の番です`, `${who(member)}’s turn`) : t('メンバーの番です', 'A member’s turn')
+  return t('対応は不要です', 'Nothing for you to do')
+}
+
+function firstQuestion(board: Board) {
+  const all = live(board).flatMap((run) => run.questions.map((question) => ({ run, question })))
+  return all.find((entry) => entry.question.from === board.next.member) ?? all[0]
+}
+
+export type Action = { act: 'start' } | { act: 'refresh' } | { act: 'open'; key: string; answer: boolean } | null
+
+export function nextAction(board: Board): Action {
+  const { code, member: key } = board.next
+  if (code === 'complete' || code === 'no-plan') return null
+  if ((code === 'start-team' || code === 'run-check') && canStart(board)) return { act: 'start' }
+  const asked = code === 'answer-question' ? firstQuestion(board) : undefined
+  if (asked) {
+    const target = answerKey(asked.run, asked.question)
+    return target ? { act: 'open', key: target, answer: true } : null
+  }
+  const running = live(board)
+  if (code === 'unknown' && !running.length) return { act: 'refresh' }
+  const member = findMember(board, key)
+  const target = member?.openable ? member : running.find((run) => run.coordinator?.openable && !run.dismissable)?.coordinator
+  return target ? { act: 'open', key: target.key, answer: false } : null
+}
