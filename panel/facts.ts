@@ -24,8 +24,24 @@ export interface CoreFacts {
   groups: CoreGroup[]
   serial: string[]
   pendingAudits: string[]
+  /** Ready for a check now, in the order to take them. An outcome or the intent can be one and is no task. */
+  checkable: { id: string; title: string; kind: string }[]
+  /** Tasks with a real obstacle. Waiting for other tasks is none. */
+  blockers: string[]
   closureReady: boolean
   models: Models | null
+}
+
+/**
+ * What a team could do next. The board's sentence and the proposal both ask here,
+ * so a button never leads to something else than the text above it.
+ */
+export function offered(facts: CoreFacts): { step: 'held' | 'check' | 'build' | 'none'; ids: string[] } {
+  const held = facts.tasks.filter((task) => task.claimed || task.state === 'working' || task.state === 'paused').map((task) => task.id)
+  if (held.length) return { step: 'held', ids: held }
+  if (facts.checkable.length) return { step: 'check', ids: [facts.checkable[0].id] }
+  const ids = facts.groups[0]?.ids ?? facts.serial.slice(0, 1)
+  return { step: ids.length ? 'build' : 'none', ids }
 }
 
 export type CoreReading =
@@ -45,19 +61,22 @@ export interface LaunchRecord {
   agent: string
   model: string | null
   /**
-   * failed: Orca refused before anything started. dismissed: the owner checked
-   * and no team is running. Neither ever counts as a team.
+   * failed: Orca refused before anything started. dismissed: the owner declared
+   * the team over. Neither blocks a new team.
    */
   status: 'starting' | 'launched' | 'uncertain' | 'failed' | 'dismissed'
   sessionId: string | null
   at: number
 }
 
-/** The coordinator puts this in its Run's objective. It is the only link from a Run to a launch. */
+/**
+ * The coordinator puts this in its Run's objective. Anyone can copy it, so it links a
+ * Run to a launch only while nothing contradicts it, above all the Run's own coordinator.
+ */
 export const runTag = (launchId: string) => `[crew:${launchId}]`
 export const launchIdPattern = /\[crew:([0-9a-f]{12})\]/
 
-/** Ends the first line of a worker's task, which Orca uses as its title. The only source of a worker's seat. */
+/** Ends the first line of a worker's task or its title. Only a tag at the very end counts. */
 export const seatTag = (seat: SeatName, nodeId: string | null) => `[seat:${seat}${nodeId ? ` ${nodeId}` : ''}]`
 export const seatPattern = /\[seat:([a-z]+)(?: ([A-Z][A-Z0-9-]{0,79}))?\]/
 
@@ -89,8 +108,8 @@ export interface StarterDeps {
    * starting or uncertain record, for a launched one whose Run has not settled
    * or not appeared yet, and when that cannot be read.
    */
-  teamRunning(workspace: LocalWorkspace): Promise<boolean>
-  /** Folder with the packaged pyramid-crew SKILL.md and its references. */
-  skillDir: string
+  teamRunning(workspace: LocalWorkspace, core: CoreReading): Promise<boolean>
+  /** This plugin's folder. crew_check.py is in it, the skill in bot/skills/pyramid-crew. */
+  pluginDir: string
   now(): number
 }

@@ -9,7 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "LICENSE", "orca-plugin.json", "README.md",
     # The sidebar reads Pyramid only through the write-blocking reader.
-    "core_reader.py", "core_profile.py", "crew_board.py",
+    "core_reader.py", "crew_board.py",
+    # The coordinator's first step runs the guarded intake.
+    "crew_check.py", "core_profile.py", "handoffs.py", "orca_run.py",
     "view/index.html", "view/snapshot.js", "view/style.css", "view/view.js",
     "marketplace/icon.png", "marketplace/cover.png",
     "marketplace/board-ja.png", "marketplace/board-en.png",

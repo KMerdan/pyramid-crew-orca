@@ -98,7 +98,9 @@ export interface TeamRun {
   members: Member[]
   questions: Question[]
   createdAt: number | null
-  /** A launch without a Run that only the owner can settle. id is then the launch ID. */
+  /** Set when this panel started it. crew.dismiss takes it. */
+  launchId: string | null
+  /** The owner may declare it over: this panel started it and nobody is seen working in it. */
   dismissable: boolean
 }
 
@@ -106,7 +108,10 @@ export interface NextStep {
   code:
     | 'answer-question' | 'wait-for-team' | 'review-report' | 'reconcile'
     | 'run-check' | 'start-team' | 'resolve-blocker' | 'confirm-close'
-    | 'complete' | 'no-plan' | 'unknown'
+    | 'complete'                    // every check of the plan passed
+    | 'plan-ended'                  // archived, finished or not
+    | 'no-plan' | 'unknown'
+  /** none together with unknown means that nobody can tell, not that nothing is needed. */
   owner: 'you' | 'coordinator' | 'member' | 'none'
   member: string | null
   nodes: string[]
