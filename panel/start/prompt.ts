@@ -40,8 +40,8 @@ export function writePrompt(
   const gateRun = check && !!row?.gate && row.state !== 'awaiting-check'
   const auditOnly = check && !gateRun
   // The intake reports any other built work first, unless it is named as the batch to check.
-  const batch = auditOnly && row
-    ? [own.id, ...facts.tasks.filter(task => task.state === 'awaiting-check' && task.id !== own.id).map(task => task.id)] : []
+  const batch = row && (auditOnly || facts.onHold.length)
+    ? [own.id, ...facts.tasks.filter(task => task.state === 'awaiting-check' && task.id !== own.id).map(task => task.id), ...facts.onHold] : []
   const intake = (extra = '') =>
     `PYRAMID_USAGE=off python3 -B "$KIT/crew_check.py" --project "$ROOT" --runtime "$RUNTIME" --budget ${slots} --capacity ${slots}${batch.map(id => ` --batch ${shell(id)}`).join('')}${extra} --json`
 

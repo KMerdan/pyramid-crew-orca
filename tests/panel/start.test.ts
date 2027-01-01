@@ -24,7 +24,7 @@ const core = (over: Partial<CoreFacts> = {}): CoreFacts => ({
   progress: { implemented: 0, executable: 3, verified: 0, primary: 3 },
   tasks: [task('T02'), task('T01'), gate],
   groups: [{ ids: ['T02', 'T01'], joinGate: 'G01', isolation: 'separate-worktrees' }],
-  serial: [], pendingAudits: ['G01'], checkable: [], blockers: [], closureReady: false,
+  serial: [], pendingAudits: ['G01'], checkable: [], blockers: [], onHold: [], closureReady: false,
   models: { host: 'codex', roles: { plan: 'm-plan', execute: 'm-build', check: 'm-check', advise: 'm-advise' } },
   ...over,
 })
@@ -318,6 +318,23 @@ test('the folders survive the shell', async () => {
   const { prompt } = await proposed(core(), 3, { ...here, path })
   const line = prompt.split('\n').find(one => one.startsWith('ROOT='))
   assert.equal(execFileSync('/bin/sh', ['-c', `${line}\nprintf %s "$ROOT"`], { encoding: 'utf8' }), path)
+})
+
+test('with built work on hold only what the intake accepts is offered, and the brief names that work', async () => {
+  const gateHeld = { ...gate, state: 'blocked' as const }
+  const held = { onHold: ['G01'], blockers: ['G01'], groups: [], serial: [] as string[] }
+  const line = (plan: Proposal) => plan.prompt.split('\n').find(one => one.includes('"$KIT/crew_check.py"'))!
+  // The same batches answer "repair" and "review" in tests/test_crew_board.py.
+  const repair = await proposed(core({ ...held, tasks: [task('T01'), task('T02', undefined, { state: 'needs-rework' }), gateHeld], serial: ['T01', 'T02'] }))
+  assert.deepEqual([repair.kind, repair.nodes.map(node => node.id), repair.joinGate], ['build', ['T02'], null])
+  assert.match(line(repair), / --batch 'T02' --batch 'G01' --json$/)
+  const check = await proposed(core({ ...held, tasks: [built('T01'), gateHeld], checkable: [item(built('T01'))] }))
+  assert.match(line(check), / --batch 'T01' --batch 'G01' --json$/)
+  for (const other of [{ tasks: [task('T01'), gateHeld], serial: ['T01'] }, { tasks: [task('T01'), task('T02'), gateHeld], groups: core().groups },
+    { tasks: [gateHeld], checkable: [{ id: 'OUTCOME-010', title: 'x', kind: 'outcome' }] }]) {
+    const { starter } = setup(core({ ...held, ...other }))
+    assert.deepEqual(await starter.propose(here, 3), { status: 'refused', code: 'nothing-ready', nodes: [] })
+  }
 })
 
 test('the intake in the brief uses only options that crew_check.py has', async () => {

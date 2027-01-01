@@ -28,6 +28,8 @@ export interface CoreFacts {
   checkable: { id: string; title: string; kind: string }[]
   /** Tasks with a real obstacle. Waiting for other tasks is none. */
   blockers: string[]
+  /** Built work that Core keeps on hold, also named in blockers. The guarded intake wants it in every batch. */
+  onHold: string[]
   closureReady: boolean
   models: Models | null
 }
@@ -39,8 +41,13 @@ export interface CoreFacts {
 export function offered(facts: CoreFacts): { step: 'held' | 'check' | 'build' | 'none'; ids: string[] } {
   const held = facts.tasks.filter((task) => task.claimed || task.state === 'working' || task.state === 'paused').map((task) => task.id)
   if (held.length) return { step: 'held', ids: held }
-  if (facts.checkable.length) return { step: 'check', ids: [facts.checkable[0].id] }
-  const ids = facts.groups[0]?.ids ?? facts.serial.slice(0, 1)
+  // While built work is on hold, the guarded intake lets through only the check of other built work and a repair.
+  const passes = (id: string) => !facts.onHold.length
+    || facts.tasks.some((task) => task.id === id && (task.state === 'awaiting-check' || task.state === 'needs-rework'))
+  const check = facts.checkable.find(({ id }) => passes(id))
+  if (check) return { step: 'check', ids: [check.id] }
+  const first = facts.groups[0]?.ids ?? facts.serial.slice(0, 1)
+  const ids = facts.onHold.length ? [...first, ...facts.serial].filter(passes).slice(0, 1) : first
   return { step: ids.length ? 'build' : 'none', ids }
 }
 

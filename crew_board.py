@@ -142,6 +142,7 @@ def facts(binding, slots):
         "closureReady": status["closure_ready"],
         "models": models(plan),
         "blockers": [n["id"] for n in blocked["nodes"] if n["availability"] == "blocked"] + held if active else [],
+        "onHold": held if active else [],
         "checkable": checkable if active else [],
         # For the end of a team: a launch can name an outcome, which is no task.
         "verified": [n["id"] for n in plan["nodes"] if state["nodes"][n["id"]]["verification"] == "passed"],

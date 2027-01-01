@@ -33,7 +33,7 @@ export function buildProposal(
   const known = new Map<string, Target>(facts.tasks.map(({ id, title, kind, stage }) => [id, { id, title: clean(title, 200), kind, stage }]))
   for (const { id, title, kind } of step === 'check' ? facts.checkable : []) known.set(id, { id, title: clean(title, 200), kind, stage: 'check' })
   const nodes = ids.flatMap(id => known.get(id) ?? [])
-  const group = step === 'build' ? facts.groups[0] : undefined
+  const group = step === 'build' && ids.length > 1 ? facts.groups[0] : undefined
   const gate = group?.joinGate ? known.get(group.joinGate) : undefined
   // Core was asked for at most this many seats. Anything else is not its answer to this question.
   if (nodes.length !== ids.length || nodes.length > slots || (group?.joinGate && !gate)

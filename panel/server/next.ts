@@ -61,6 +61,8 @@ export const NEXT: [name: string, rule: (now: Situation) => Answer][] = [
     return nodes && say('run-check', 'you', nodes)
   }],
   ['blocker', (now) => {
+    // With work on hold only a repair is offered, and that may be what the hold waits for.
+    if (facts(now)?.onHold.length && offer(now, 'build')) return null
     const nodes = facts(now)?.blockers ?? []
     return nodes.length ? say('resolve-blocker', 'you', nodes) : null
   }],

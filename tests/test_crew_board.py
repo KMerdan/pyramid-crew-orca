@@ -74,6 +74,7 @@ class Facts(unittest.TestCase):
         result = crew_board.facts(project, 3)
         self.assertEqual([t["state"] for t in result["tasks"]], ["verified", "blocked", "awaiting-check"])
         self.assertEqual(([c["id"] for c in result["checkable"]], result["blockers"]), (["B"], ["G"]))
+        self.assertEqual(result["onHold"], ["G"])
         self.assertNotIn("Evidence for", json.dumps(result))
 
     def test_group_order_and_ready_outcome_are_kept(self):
@@ -274,6 +275,30 @@ class RealCore(unittest.TestCase):
                 audit(node, "implementation_defect")
                 checks, _, facts = seen()
                 self.assertEqual((checks, facts["blockers"]), ([], ["GATE-290"]))
+
+                def intake(*batch):
+                    """The brief's own call. It names every built task that is not verified."""
+                    reply = json.loads(subprocess.check_output([
+                        sys.executable, "-B", ROOT / "crew_check.py", "--project", self.project, "--runtime", self.plugins[MAIN],
+                        "--budget", "3", "--capacity", "3", *(a for n in batch for a in ("--batch", n)), "--json"], env=self.env))
+                    return reply["handoff"]["action"], reply["handoff"]["targets"]
+
+                # The way back: reopen the part, repair it, check it. The held gate stays named all along.
+                self.core(MAIN, "reopen", "--node", "TASK-102", "--actor", "private-planner", "--reason", "Outcome failed")
+                checks, _, facts = seen()
+                self.assertEqual((checks, facts["serial"], facts["onHold"]), ([], ["TASK-102"], ["GATE-290"]))
+                self.assertEqual(intake("TASK-102", "GATE-290"), ("repair", ["TASK-102"]))
+                implement(take("TASK-102"))
+                checks, _, facts = seen()
+                self.assertEqual((checks, facts["onHold"]), (["TASK-102"], ["GATE-290"]))
+                self.assertEqual(intake("TASK-102", "GATE-290"), ("review", ["TASK-102"]))
+                self.assertEqual(intake("TASK-102")[0], "recover_batch")
+                audit("TASK-102")
+                checks, _, facts = seen()
+                self.assertEqual((checks, facts["onHold"]), ([], ["GATE-290"]))
+                audit("GATE-290")   # asked for in a chat, as docs/sidebar.md says
+                checks, _, facts = seen()
+                self.assertEqual((checks, facts["onHold"]), (["OUTCOME-010"], []))
                 shutil.rmtree(self.project)
                 kept.rename(self.project)
             audit(node)

@@ -113,7 +113,7 @@ test('real proposals of the starter are drawn completely', async () => {
     root: '/work', runtime: '/core', context: { id: 'c', planId: 'p', planRevision: 1, graphVersion: 1 },
     lifecycle: 'active', title: 'Plan', goal: null, progress: { implemented: 0, executable: 3, verified: 0, primary: 3 },
     tasks: [...work, gate], groups: [{ ids: ['T01', 'T02'], joinGate: 'G01', isolation: 'separate-worktrees' }],
-    serial: [], pendingAudits: ['G01'], checkable: [], blockers: [], closureReady: false, models: null, ...over,
+    serial: [], pendingAudits: ['G01'], checkable: [], blockers: [], onHold: [], closureReady: false, models: null, ...over,
   })
   const plans = [
     facts({}),

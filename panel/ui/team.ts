@@ -2,7 +2,7 @@ import type { Board, Member, Problem, TaskRow, TaskState, TeamRun } from '../pro
 import { portrait } from './art.ts'
 import { button, glyph, html, long, section, svg, type Markup, type Sections } from './markup.ts'
 import {
-  answerKey, canStart, findMember, groups, live, lost, nextAction, nextOwner, nextSentence, ordered, people,
+  answerKey, canStart, findMember, groups, live, lost, maybeOpen, nextAction, nextOwner, nextSentence, ordered, people,
   planProblem, settled, teamUncertain, titleOf, turn, who, type Turn,
 } from './model.ts'
 import { agentName, elapsed, lifecycle, memberState, problem, runState, seatName, stageName, t, taskState, clock } from './words.ts'
@@ -151,7 +151,7 @@ function noTeam(board: Board) {
   const offered = nextAction(board)?.act === 'start'
   return html`<section class="block">
     <h2>${t('チーム', 'Team')}</h2>
-    <p class="copy">${teamUncertain(board)
+    <p class="copy">${teamUncertain(board) || maybeOpen(board)
       ? t('チームが動いているかどうかを確認できません。', 'It is not known whether a team is running.')
       : t('このワークスペースで動いているチームはありません。', 'No team is running in this workspace.')}</p>
     ${!offered && canStart(board) ? button('start', html`${startLabel()}${glyph('next')}`, { style: 'quiet' }) : ''}

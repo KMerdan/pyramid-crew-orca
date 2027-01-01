@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { runTag, seatTag, type LaunchRecord } from '../../panel/facts.ts'
 import { clean, reduceBoard } from '../../panel/server/board.ts'
 import type { BoardReading } from '../../panel/server/core.ts'
+import { maybeOpen } from '../../panel/ui/model.ts'
 import { readOrca } from '../../panel/server/readings.ts'
 import {
   agent, AWAY, CHILD, core, HERE, hex, LAUNCH, launch, NOW, orca, place, question, row, run, task, worker, workspace, world, type World,
@@ -181,6 +182,7 @@ test('a team that was not started here ends with its coordinator chat', async ()
   assert.deepEqual([open.run.link, open.run.state, open.run.dismissable], ['workers', 'stalled', false])
   const closed = await board({ ...now, agents: [agent('session-1', 'done')] })
   assert.deepEqual([closed.run.state, closed.next[0]], ['settled', 'no-plan'])
+  assert.deepEqual([maybeOpen(closed.board), maybeOpen(open.board)], [true, false], 'asleep and closed look the same, so a start names it')
   const working = await board({ ...now, agents: [agent('session-1')] })
   assert.equal(working.run.state, 'active', 'a member that works keeps it alive')
   const lost = { ...now, workers: [worker(1, { state: 'stopped' })], agents: [] }

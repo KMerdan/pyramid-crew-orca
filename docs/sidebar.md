@@ -101,6 +101,8 @@ In these cases the plugin starts nothing.
 
 **The team has stopped** · Nobody is working, and checks are still open. Read the coordinator’s chat first. It should say why, or ask you something. If you do not want to go on with this team, you can end it in the sidebar. That does not stop its chats, so if an old chat goes on later, the same work could be done twice. While a task is still claimed, a new team cannot start until you release it. A team that was not started here ends when you close its coordinator’s chat in Orca. Orca also stops listing an agent that sleeps in the middle of a turn. So if one of its members never reported, the start screen asks you to look at its chats first.
 
+**A joint check is stuck after a later check failed** · Pyramid holds it until the cause is settled, and a team cannot lift that hold. Ask Pyramid Task in a chat to reopen the part that is wrong. The sidebar then offers that repair and its check. Afterwards ask in the chat to check the joint result again.
+
 ## When something is missing
 
 - **No plan:** Check the versions of Pyramid Task and Python, and the folders you set. A plan that cannot be read is never treated as absent.

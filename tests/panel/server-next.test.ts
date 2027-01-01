@@ -72,6 +72,9 @@ test('the sentence and the proposal ask the same question', () => {
   const one = { id: 'TASK-101', title: '', kind: 'implementation' }
   const step = (change: object) => answer({ core: core({ serial: ['TASK-102'], ...change }), orcaRead: true, teams: [] })
   assert.deepEqual(step({ checkable: [one] }), ['run-check', 'you', null, ['TASK-101']])
+  const held = { onHold: ['GATE-290'], blockers: ['GATE-290'], checkable: [] }
+  assert.deepEqual(step({ ...held, tasks: [row('TASK-102', 'needs-rework')], serial: ['TASK-102'] }), ['start-team', 'you', null, ['TASK-102']])
+  assert.deepEqual(step({ ...held, tasks: [row('TASK-102', 'ready')], serial: ['TASK-102'] }), ['resolve-blocker', 'you', null, ['GATE-290']])
   assert.deepEqual(step({ checkable: [one], tasks: [row('TASK-102', 'working')] }), ['reconcile', 'you', null, ['TASK-102']])
   assert.deepEqual(step({ serial: [], checkable: [{ id: 'INTENT-1', title: '', kind: 'intent' }] }), ['run-check', 'you', null, ['INTENT-1']])
 })
