@@ -87,6 +87,7 @@ export interface Question {
 }
 
 export interface TeamRun {
+  /** Orca's Run ID. Equal to launchId while no Run of that launch is known. */
   id: string
   /** Without the launch tag. */
   objective: string

@@ -433,3 +433,20 @@ test('a lost launch that left no trace does not lock the start', async (t) => {
   await openStart(page)
   assert.equal(await count(page, 'crew.launch'), 1)
 })
+
+for (const theme of ['light', 'dark']) test(`the mark stands out from the page, ${theme}`, async (t) => {
+  const page = await open(t, { theme })
+  const ratio = await page.evaluate(() => {
+    const light = (color) => {
+      const canvas = document.createElement('canvas').getContext('2d')
+      canvas.fillStyle = color
+      canvas.fillRect(0, 0, 1, 1)
+      const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+      return .2126 * r + .7152 * g + .0722 * b + .05
+    }
+    const [a, b] = [getComputedStyle(document.querySelector('.mark svg')).color, getComputedStyle(document.body).backgroundColor].map(light)
+    return Math.max(a, b) / Math.min(a, b)
+  })
+  assert.ok(ratio > 3, String(ratio))
+  assert.equal(await page.locator('.people .bot').count(), 4)
+})
