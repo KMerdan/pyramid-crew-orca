@@ -143,6 +143,8 @@ export interface Proposal {
   /** Participants at once, coordinator included. */
   slots: number
   seats: Seat[]
+  /** The host the recorded models belong to. Another coordinator agent cannot use them. */
+  host: Models['host'] | null
   warnings: Warning[]
   /** Exactly what the coordinator will receive. Shown before the owner confirms. */
   prompt: string
