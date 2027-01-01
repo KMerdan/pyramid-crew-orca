@@ -12,7 +12,7 @@ function setup(now: Partial<World> = {}, options: {
 } = {}) {
   const state = {
     focus: workspace() as LocalWorkspace | null, world: world(now), records: new Map((options.records ?? []).map((one) => [one.id, one])),
-    posts: [] as number[], opened: [] as string[], terminals: true, reads: 0, deps: null as unknown as StarterDeps,
+    posts: [] as number[], opened: [] as string[], terminals: true, full: false, reads: 0, deps: null as unknown as StarterDeps,
   }
   const { cli, calls } = orca(state.world)
   const service = createService({
@@ -24,7 +24,7 @@ function setup(now: Partial<World> = {}, options: {
       changed: (at) => state.posts.push(at),
     },
     readCore: async (root) => { state.reads++; return options.readCore?.(root) ?? { state: 'none' } },
-    store: { list: async () => [...state.records.values()], put: async (one) => { state.records.set(one.id, one) } },
+    store: { list: async () => [...state.records.values()], put: async (one) => { if (state.full) throw new Error('full'); state.records.set(one.id, one) } },
     createStarter: (deps) => {
       state.deps = deps
       return {
@@ -152,6 +152,32 @@ test('dismissing looks for the Run again first', async () => {
   assert.equal(state.records.get(LAUNCH)?.status, 'uncertain')
   assert.deepEqual(await service.dismiss({ launchId: LAUNCH }), { dismissed: true })
   assert.deepEqual([state.records.get(LAUNCH)?.status, (await service.board()).runs], ['dismissed', []])
+  service.stop()
+})
+
+test('the owner can look at the workspace of a launch whose chat is gone', async () => {
+  for (const record of [launch(), launch({ status: 'uncertain', sessionId: null }), launch({ status: 'starting', sessionId: null })]) {
+    const { state, service } = setup({ runs: [], agents: [] }, { records: [record] })
+    const [lost] = (await service.board()).runs
+    assert.deepEqual([lost.dismissable, lost.coordinator?.key, lost.coordinator?.openable], [true, LAUNCH, true])
+    assert.deepEqual(await service.open({ key: LAUNCH }), { opened: true })
+    assert.deepEqual(state.opened, [HERE])
+  }
+  const appeared = setup({ runs: [run(1, runTag(LAUNCH))], agents: [] }, { records: [launch()] })
+  assert.equal((await appeared.service.board()).runs[0].coordinator?.openable, true)
+  assert.deepEqual(await appeared.service.open({ key: LAUNCH }), { opened: true })
+})
+
+test('a launch whose outcome could not be stored becomes the owner\'s to settle', async () => {
+  const { state, service } = setup({ runs: [] }, { launch: async (deps) => {
+    await deps.store.put(launch({ status: 'starting', sessionId: null, at: NOW }))
+    state.full = true
+    await deps.store.put(launch({ at: NOW })).catch(() => {})
+    return { status: 'launched', launchId: LAUNCH }
+  } })
+  await service.launch(wanted)
+  const [team] = (await service.board()).runs
+  assert.deepEqual([team.state, team.dismissable], ['unknown', true])
   service.stop()
 })
 

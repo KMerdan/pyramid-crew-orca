@@ -55,9 +55,11 @@ function coordinatorOf(key: string, session: string | null, launch: LaunchRecord
     : row.state === 'working' ? 'working' : 'waiting'
   const member: Member = {
     key, name: 'Coordinator', seat: 'coordinator', task: null, nodeId: null, state,
-    agent: row?.agent ?? launch?.agent ?? null, model: launch?.model ?? null, since: null, openable: !!row,
+    agent: row?.agent ?? launch?.agent ?? null, model: launch?.model ?? null, since: null, openable: !!row || !!launch,
   }
-  return { member, row }
+  // Without its chat, the workspace is where the owner can look for a lost team.
+  const workspace = row?.workspace ?? launch?.workspaceId
+  return { member, row, place: workspace ? { workspace, terminal: null } : null }
 }
 
 function teamOf(run: RunRow, link: 'launched' | 'workers', launch: LaunchRecord | undefined, orca: OrcaReading, detail: RunDetail,
@@ -114,8 +116,8 @@ function teamOf(run: RunRow, link: 'launched' | 'workers', launch: LaunchRecord 
   for (const member of members) if (member.state === 'working' && asked.some((question) => question.from === member.key)) member.state = 'waiting'
 
   const creator = [...dispatches.values()].find((one) => one?.creator)?.creator ?? null
-  const { member: coordinator, row: chat } = coordinatorOf(launch?.id ?? run.id, creator ?? launch?.sessionId ?? null, launch, orca.agents, now)
-  if (chat) places.set(coordinator.key, { workspace: chat.workspace, terminal: null })
+  const { member: coordinator, row: chat, place } = coordinatorOf(launch?.id ?? run.id, creator ?? launch?.sessionId ?? null, launch, orca.agents, now)
+  if (place) places.set(coordinator.key, place)
   if (link === 'launched' && (chat?.state === 'waiting' || chat?.state === 'blocked')) prompts.push(coordinator.key)
 
   // A result is open while Core still holds its claim, or while an idle coordinator has not had a turn since.
@@ -145,9 +147,9 @@ function teamOf(run: RunRow, link: 'launched' | 'workers', launch: LaunchRecord 
 
 /** A launch whose Run has not appeared. Until the owner or a Run settles it, it may be a running team. */
 function launchOnly(launch: LaunchRecord, orca: OrcaReading, started: ReadonlySet<string>, now: number): Team {
-  const { member: coordinator, row } = coordinatorOf(launch.id, launch.sessionId, launch, orca.agents, now)
+  const { member: coordinator, row, place } = coordinatorOf(launch.id, launch.sessionId, launch, orca.agents, now)
   const pending = launch.status === 'starting' && started.has(launch.id)
-  const places = new Map<string, Place>(row ? [[launch.id, { workspace: row.workspace, terminal: null }]] : [])
+  const places = new Map<string, Place>(place ? [[launch.id, place]] : [])
   if (pending) coordinator.state = 'starting'
   const uncertain = !pending && launch.status !== 'launched'
   const gone = coordinator.state === 'lost' || !launch.sessionId   // without a session nobody but the owner can look

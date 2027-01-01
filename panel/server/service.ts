@@ -98,8 +98,13 @@ export function createService(deps: ServiceDeps) {
           if ((await host.workspace())?.id !== record.workspaceId) throw new FocusMoved()
           started.add(record.id)
         }
-        await store.put(record)
-        changed()
+        try {
+          await store.put(record)
+        } finally {
+          // The launch has ended. If this write failed, the "starting" record must become the owner's to settle.
+          if (record.status !== 'starting') started.delete(record.id)
+          changed()
+        }
       },
     },
   })
