@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import crew_board
+from tests.coordination.fixture import audit_record, result_record, split_plan
 from tests.test_core_profiles import EARLY_32, MAIN, RELEASE, private_env, runtime, snapshot
 
 CONTEXT = {"id": "CTX-ONE", "plan_id": "PLAN-001", "plan_revision": 1, "graph_version": 3}
@@ -33,7 +35,7 @@ def binding(nodes, **replies):
         row.setdefault("context", CONTEXT)
     return SimpleNamespace(
         project=Path("/p"), fingerprint=(Path("/r"),),
-        plan={"title": "T", "intent": {"statement": "G"}, "nodes": [
+        plan={"title": "T", "intent": {"statement": "G"}, "edges": [], "nodes": [
             dict(id=n[0], title=n[0].title(), kind=n[1], wave=i, level=1, selection="primary")
             for i, n in enumerate(nodes)]},
         state={"nodes": {n[0]: dict(execution=n[2], verification=n[3], owner="private-owner") for n in nodes}},
@@ -56,21 +58,31 @@ class Facts(unittest.TestCase):
             "E": ("paused", "execute", True), "F": ("locked", "execute", False),
             "G": ("ready", "check", False), "H": ("blocked", "execute", False)})
         self.assertEqual(result["blockers"], ["H"])
-        self.assertEqual(result["checkable"], ["B", "G"])
+        self.assertEqual(result["checkable"], [{"id": "B", "title": "B", "kind": "implementation"},
+                                               {"id": "G", "title": "G", "kind": "audit"}])
+        self.assertEqual(result["verified"], ["A"])
         self.assertNotRegex(json.dumps(result), "GUARD-|private-owner")
 
     def test_group_order_and_ready_outcome_are_kept(self):
         groups = [dict(task_ids=["Z", "A"], join_gate="G", isolation="separate-worktrees", tasks=[{"claim_guard": "GUARD-X"}]),
                   dict(task_ids=["M", "B"], join_gate=None, isolation="shared-read-only")]
         result = crew_board.facts(binding(
-            [("A", "research", "planned", "unverified", "ready")],
+            [("A", "research", "planned", "unverified", "ready"), ("OUTCOME-1", "outcome", "planned", "unverified", None)],
             parallel_ready={"groups": groups, "serial_tasks": [{"task": "Y"}, {"task": "C"}]},
             status={"focus": {"target": "OUTCOME-1", "ready": True}}), 3)
         self.assertEqual([g["ids"] for g in result["groups"]], [["Z", "A"], ["M", "B"]])
         self.assertEqual(result["groups"][0]["joinGate"], "G")
         self.assertEqual(result["serial"], ["Y", "C"])
-        self.assertEqual(result["checkable"], ["OUTCOME-1"])
+        self.assertEqual(result["checkable"], [{"id": "OUTCOME-1", "title": "Outcome-1", "kind": "outcome"}])
         self.assertNotIn("GUARD-", json.dumps(result))
+
+    def test_a_gate_covers_through_other_tasks(self):
+        node = lambda id, wave, kind="implementation": dict(id=id, kind=kind, wave=wave, level=1, selection="primary")
+        edge = lambda a, b, kind="requires": {"from": a, "to": b, "type": kind}
+        self.assertEqual(crew_board.gates({
+            "nodes": [node("LATE", 3, "audit"), node("A", 1), node("B", 1), node("C", 2), node("GATE", 2, "audit")],
+            "edges": [edge("LATE", "GATE"), edge("GATE", "C", "integration-requires"), edge("C", "A"), edge("GATE", "B", "contributes-to")]}),
+            [{"id": "GATE", "covers": ["A", "C"]}, {"id": "LATE", "covers": ["A", "C", "GATE"]}])
 
     def test_finished_intent_offers_no_work(self):
         result = crew_board.facts(binding(
@@ -173,6 +185,9 @@ class RealCore(unittest.TestCase):
         (meta / "plan.json").write_text("{}")
         self.problem("core-unsupported")
         (meta / "plan.json").unlink()
+        (meta / "lock").touch()
+        self.assertEqual(self.board(), {"state": "none"})
+        (meta / "lock").unlink()
         meta.rmdir()
         self.create()
         self.problem("core-missing", plugin=self.box / "absent")
@@ -181,6 +196,70 @@ class RealCore(unittest.TestCase):
         self.problem("core-unsupported", plugin=self.plugins[EARLY_32])
         (meta / "state.json").write_text("private-planner")
         self.problem("core-unreadable")
+
+    def test_a_plan_that_got_lost_is_not_an_empty_project(self):
+        self.create()
+        meta = self.project / ".pyramid"
+        for name in ("project.json", "plan.json"):
+            (meta / name).unlink()
+        self.problem("core-unreadable")
+        for path in [*meta.iterdir()]:
+            if path.name != "history":
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
+        self.problem("core-unreadable")
+
+    def test_checks_from_the_first_task_to_the_intent(self):
+        """The independent check's walk: each step is named, and nothing counts as verified before its own audit."""
+        plan = split_plan(self.plugins[MAIN])
+        file = self.box / "input.json"
+        file.write_text(json.dumps(plan))
+        self.core(MAIN, "create", "--actor", "private-planner", "--plan", file)
+
+        def take(node):
+            row, = [r for r in self.core(MAIN, "inspect", "--ready")["tasks"] if r["task"] == node]
+            return self.core(MAIN, "take", "--node", node, "--actor", "private-planner",
+                             "--expected-guard", row["mutation_guards"]["task"])["packet"]
+
+        def implement(packet):
+            file.write_text(json.dumps(result_record(packet, [], "proof")))
+            self.core(MAIN, "update", "--node", packet["task"], "--actor", "private-planner", "--status", "implemented",
+                      "--result", file, "--expected-guard", packet["mutation_guards"]["task"])
+
+        def audit(node, failure=None):
+            guard = self.core(MAIN, "inspect", "--audit-readiness", node)["audit_guard"]
+            file.write_text(json.dumps(audit_record(node, "proof", failure)))
+            self.core(MAIN, "audit", "--node", node, "--actor", "independent", "--expected-guard", guard,
+                      "--result", "fail" if failure else "pass", "--evidence", file)
+
+        def seen():
+            facts = self.board()["facts"]
+            return [c["id"] for c in facts["checkable"]], facts["verified"], facts
+
+        implement(take("TASK-101"))
+        checks, verified, facts = seen()
+        self.assertEqual((checks, verified), (["TASK-101"], []))
+        gates = json.loads(subprocess.check_output([sys.executable, "-B", "-c", (
+            "import json, sys; sys.path.insert(0, sys.argv[1]); from pyramid_parallel import _join_gate as gate\n"
+            "plan = json.load(open(sys.argv[2])); print(json.dumps([gate(plan, set(ids)) for ids in json.loads(sys.argv[3])]))"),
+            self.plugins[MAIN] / "scripts", self.project / ".pyramid/graph.json",
+            json.dumps(sets := [["TASK-101", "TASK-102"], ["TASK-101"], ["GATE-290"]])], env=self.env, cwd=self.box))
+        self.assertEqual(gates, [next((g["id"] for g in facts["gates"] if g["id"] not in ids and {*ids} <= {*g["covers"]}), None)
+                                 for ids in sets])
+        self.assertEqual(gates[0], "GATE-290")
+        packet = take("TASK-102")
+        self.assertEqual([t["id"] for t in seen()[2]["tasks"] if t["claimed"]], ["TASK-102"])
+        implement(packet)
+        self.assertEqual(seen()[:2], (["TASK-101", "TASK-102"], []))
+        for node, left in (("TASK-101", ["TASK-102"]), ("TASK-102", ["GATE-290"])):
+            audit(node)
+            self.assertEqual(seen()[0], left)
+        implement(take("GATE-290"))
+        for node, left in (("GATE-290", ["OUTCOME-010"]), ("OUTCOME-010", [plan["intent"]["id"]]), (plan["intent"]["id"], [])):
+            audit(node)
+            checks, verified, facts = seen()
+            self.assertEqual(checks, left)
+            self.assertIn(node, verified)
+        self.assertTrue(facts["closureReady"])
 
     @unittest.skipIf(os.name == "nt", "POSIX locks")
     def test_a_writer_holding_the_project_reads_as_changed(self):

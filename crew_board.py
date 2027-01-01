@@ -21,6 +21,10 @@ STAGE = {
 }
 EXECUTABLE = {"research", "contract", "implementation", "integration", "risk-control", "audit"}
 ROLES = ("plan", "execute", "check", "advise")
+# Core's AUDIT_BLOCKING: what a gate covers, directly or through others.
+COVERS = {"requires", "contract-requires", "validation-requires", "integration-requires"}
+# Core writes these only together with a plan.
+HISTORY = ("history", "archives", "events", "head.json", "state.json", "graph.json")
 
 # The reader explains each stop in words. tests/test_crew_board.py fails when one of these changes there.
 REASONS = {
@@ -52,6 +56,26 @@ def models(plan):
     if not isinstance(roles, dict) or any(not isinstance(roles.get(r), str) or not roles[r].strip() for r in ROLES):
         return None
     return {"host": policy["host"], "roles": {r: roles[r] for r in ROLES}}
+
+
+def gates(plan):
+    """Every joint gate with the nodes it covers, in the order in which Core prefers one."""
+    below = {}
+    for edge in plan["edges"]:
+        if edge["type"] in COVERS:
+            below.setdefault(edge["from"], []).append(edge["to"])
+    found = []
+    for node in sorted(plan["nodes"], key=lambda n: (n["wave"], n["level"], n["id"])):
+        if node["kind"] != "audit" or node["selection"] != "primary":
+            continue
+        covered, queue = set(), list(below.get(node["id"], []))
+        while queue:
+            current = queue.pop()
+            if current not in covered:
+                covered.add(current)
+                queue.extend(below.get(current, []))
+        found.append({"id": node["id"], "covers": sorted(covered)})
+    return found
 
 
 def facts(binding, slots):
@@ -93,10 +117,11 @@ def facts(binding, slots):
             "claimed": record["execution"] in ("working", "paused") and bool(record.get("owner")),
         })
 
-    checkable = [t["id"] for t in tasks if t["state"] == "awaiting-check" or t["gate"] and t["state"] in ("ready", "needs-rework")]
+    checkable = [{k: t[k] for k in ("id", "title", "kind")} for t in tasks if t["state"] == "awaiting-check" or t["gate"] and t["state"] in ("ready", "needs-rework")]
     focus = status["focus"] or {}
-    if focus.get("ready") is True and focus["target"] not in checkable:
-        checkable.append(focus["target"])  # An outcome or the intent itself can be ready for its check.
+    if focus.get("ready") is True and all(c["id"] != focus["target"] for c in checkable):
+        # An outcome or the intent itself can be ready for its check.
+        checkable += [{k: n[k] for k in ("id", "title", "kind")} for n in plan["nodes"] if n["id"] == focus["target"]]
     return {
         "root": str(binding.project), "runtime": str(binding.fingerprint[0]),
         "context": {"id": context["id"], "planId": context["plan_id"],
@@ -112,6 +137,9 @@ def facts(binding, slots):
         "models": models(plan),
         "blockers": [n["id"] for n in blocked["nodes"] if n["availability"] == "blocked"] if active else [],
         "checkable": checkable if active else [],
+        # For the end of a team: a launch can name an outcome, which is no task.
+        "verified": [n["id"] for n in plan["nodes"] if state["nodes"][n["id"]]["verification"] == "passed"],
+        "gates": gates(plan),
     }
 
 
@@ -122,8 +150,9 @@ def read(project, runtime, slots):
     if not meta.exists() and not meta.is_symlink():
         return {"state": "none"}
     if not (meta / "project.json").exists():
-        # Plans before V3 had no project record. Without a plan either, there is nothing to read.
-        return unreadable("core-unsupported") if (meta / "plan.json").exists() else {"state": "none"}
+        if (meta / "plan.json").exists():
+            return unreadable("core-unsupported")  # Plans before V3 had no project record.
+        return unreadable("core-unreadable") if any((meta / name).exists() for name in HISTORY) else {"state": "none"}
     if not runtime.is_dir():
         return unreadable("core-missing")
     try:
