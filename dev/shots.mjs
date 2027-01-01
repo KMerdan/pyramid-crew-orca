@@ -31,6 +31,11 @@ await Promise.all([
   shot('working', { width: 420, theme: 'light' }), shot('reported', { theme: 'light' }), shot('stuck'), shot('ready', { width: 420 }),
   shot('partial'), shot('unreachable', { theme: 'light' }), shot('unreadable-with-team'), shot('complete', { theme: 'light' }), shot('old'),
   shot('no-plan'), shot('no-workspace', { theme: 'light' }), shot('missing'), shot('unreadable', { lang: 'en' }), shot('hostile', { width: 280 }),
+  shot('loading', { scene: 'working', act: (page) => page.evaluate(() => { sim.held.add('crew.board'); sim.workspace('ws-b') }) }),
+  shot('failed', { scene: 'working', theme: 'light', act: async (page) => {
+    await page.evaluate(() => { sim.answers['crew.board'] = () => { throw new Error('lost') }; sim.workspace('ws-b') })
+    await page.locator('main[aria-busy=false]').waitFor()
+  } }),
   shot('uncertain'), shot('dismiss', { scene: 'uncertain', theme: 'light', act: press('dismiss-ask') }),
   shot('start', { scene: 'ready', act: openStart }), shot('start', { scene: 'ready', width: 420, theme: 'light', lang: 'en', act: openStart }),
   shot('start-prompt', { scene: 'ready', width: 280, theme: 'light', act: async (page) => { await openStart(page); await page.locator('[data-section=prompt] summary').click() } }),

@@ -314,3 +314,18 @@ test('a redraw right after opening a section keeps it open', async (t) => {
   await settled(page)
   assert.equal(await page.locator('[data-section="tasks:verified"]').getAttribute('open'), '')
 })
+
+test('a lost launch that left no trace does not lock the start', async (t) => {
+  const page = await open(t, { scene: 'ready' })
+  await openStart(page)
+  await page.evaluate(() => { sim.answers['crew.launch'] = () => { throw new Error('lost') } })
+  await act(page, 'launch').click()
+  await page.getByText('チームが動いているかもしれません').waitFor()
+  await page.evaluate(() => sim.emit('crew.changed', { at: 0 }))
+  await settled(page)
+  await page.getByText('チームが動いているかもしれません').waitFor()
+  await page.getByRole('button', { name: '最新の状態を見る' }).click()
+  await page.locator('#flash', { hasText: 'まだ見つかりません' }).waitFor()
+  await openStart(page)
+  assert.equal(await count(page, 'crew.launch'), 1)
+})

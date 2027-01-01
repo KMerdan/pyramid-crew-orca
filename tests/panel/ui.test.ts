@@ -5,7 +5,10 @@ import { html, long } from '../../panel/ui/markup.ts'
 import { answerKey, canStart, groups, live, nextAction, nextOwner, nextSentence, ordered, screen } from '../../panel/ui/model.ts'
 import { elapsed, memberState, problem, refusal, setLanguage, taskState } from '../../panel/ui/words.ts'
 import { teamView } from '../../panel/ui/team.ts'
-import type { NextStep, Problem, RefusalCode } from '../../panel/protocol.ts'
+import { startView } from '../../panel/ui/start.ts'
+import { createStarter } from '../../panel/start/index.ts'
+import type { CoreFacts } from '../../panel/facts.ts'
+import type { NextStep, Problem, RefusalCode, TaskRow } from '../../panel/protocol.ts'
 
 const draw = (scene: string) => teamView(scenes[scene](), { sections: new Map(), now: Date.now(), dismiss: null }).value
 
@@ -98,4 +101,37 @@ test('problems and refusals say what to do and stay free of internal names', () 
     assert.equal(new Set(refusals.map((code) => refusal(code).title)).size, refusals.length)
   }
   setLanguage('ja')
+})
+
+test('real proposals of the starter are drawn completely', async () => {
+  const row = (id: string, kind: string, stage: TaskRow['stage'], state: TaskRow['state'] = 'ready'): TaskRow =>
+    ({ id, title: `Title of ${id}`, kind, stage, state, gate: kind === 'audit', claimed: false })
+  const work = [row('T01', 'implementation', 'execute'), row('T02', 'implementation', 'execute')]
+  const gate = row('G01', 'audit', 'check', 'blocked')
+  const facts = (over: Partial<CoreFacts>): CoreFacts => ({
+    root: '/work', runtime: '/core', context: { id: 'c', planId: 'p', planRevision: 1, graphVersion: 1 },
+    lifecycle: 'active', title: 'Plan', goal: null, progress: { implemented: 0, executable: 3, verified: 0, primary: 3 },
+    tasks: [...work, gate], groups: [{ ids: ['T01', 'T02'], joinGate: 'G01', isolation: 'separate-worktrees' }],
+    serial: [], pendingAudits: ['G01'], closureReady: false, models: null, ...over,
+  })
+  const plans = [
+    facts({}),
+    facts({ tasks: [work[0], gate], groups: [], serial: ['T01'], models: { host: 'codex', roles: { plan: 'a', execute: 'b', check: 'c', advise: 'd' } } }),
+    facts({ tasks: [row('T01', 'contract', 'plan'), gate], groups: [], serial: ['T01'] }),
+    facts({ tasks: [row('T01', 'research', 'advise'), gate], groups: [], serial: ['T01'] }),
+    facts({ tasks: [{ ...work[0], state: 'awaiting-check' }, { ...gate, state: 'ready' }], groups: [], serial: ['G01'] }),
+  ]
+  for (const core of plans) {
+    const starter = createStarter({
+      cli: async () => ({ agents: [] }), readCore: async () => ({ state: 'ready', facts: core }),
+      store: { list: async () => [], put: async () => {} }, teamRunning: async () => false, skillDir: '/skill', now: () => 0,
+    })
+    const proposal = await starter.propose({ id: 'w', name: 'w', branch: 'main', path: '/work', isLocal: true }, 3)
+    assert.equal(proposal.status, 'proposal', JSON.stringify(proposal))
+    const page = startView({ slots: 3, proposal, agents: [{ id: 'codex', name: 'Codex', isDefault: true, models: [] }], agent: 'codex', picked: false, model: null, launch: 'idle' }, new Map(), () => null).value
+    const [before, after] = [page.slice(0, page.indexOf('<pre')), page.slice(page.indexOf('</pre>'))]
+    assert.match(before, /Title of/)
+    assert.doesNotMatch(before + after, /undefined|null|NaN|<b><\/b>|<bdi><\/bdi>|\/skill|\/work/)
+    assert.ok(proposal.status === 'proposal' && before.split('class="bot').length - 1 === proposal.seats.length)
+  }
 })

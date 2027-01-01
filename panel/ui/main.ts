@@ -27,6 +27,8 @@ let reading = new AbortController()
 let start: Start | null = null
 let showStart = false
 let proposalTurn = 0
+/** The owner asked what became of a lost launch. The next board answers, whatever it says. */
+let recheck = false
 let dismiss: { id: string; sending: boolean } | null = null
 let message: { tone: 'info' | 'warn'; text: string } | null = null
 const sections: Sections = new Map()
@@ -151,7 +153,10 @@ async function refresh() {
 function accept(next: Board) {
   if (board && board.workspace?.id !== next.workspace?.id) forget()
   board = next
-  if (start?.launch === 'uncertain' && live(next).length) leaveStart()
+  if (start?.launch === 'uncertain' && (live(next).length || (recheck && !again))) {
+    leaveStart()
+    if (!live(next).length) message = { tone: 'warn', text: t('頼んだチームはまだ見つかりません。このワークスペースに進行役のチャットがないか確かめてください。', 'The team you started has not appeared. Check this workspace for a coordinator chat.') }
+  }
   if (dismiss && !next.runs.some((run) => run.id === dismiss!.id && run.dismissable)) dismiss = null
   const sentence = next.workspace && next.project.state === 'ready' ? nextSentence(next) : ''
   if (sentence && announced && sentence !== announced) el('announce').textContent = sentence
@@ -175,6 +180,7 @@ function leaveStart() {
   proposalTurn++
   start = null
   showStart = false
+  recheck = false
 }
 
 function switchWorkspace(id: string | null) {
@@ -323,7 +329,10 @@ async function settle(id: string) {
 }
 
 const actions: Record<string, (arg: string) => void> = {
-  refresh: () => void refresh(),
+  refresh(from) {
+    if (from === 'launch' && start?.launch === 'uncertain') recheck = true
+    void refresh()
+  },
   language() {
     setLanguage(locale() === 'ja' ? 'en' : 'ja')
     document.documentElement.lang = locale()
@@ -394,6 +403,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) void
 setInterval(() => { if (!document.hidden) void refresh() }, POLL_MS)
 orca.plugin.on<keyof CrewEvents>('crew.changed', () => { if (!document.hidden) void refresh() })
 
+render()
 try {
   if (await orca.storage.get(LANGUAGE) === 'en') setLanguage('en')
 } catch {
