@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { scenes, hostile } from '../../dev/sample.ts'
+import { html, long } from '../../panel/ui/markup.ts'
+import { answerKey, canStart, groups, live, nextAction, nextOwner, nextSentence, ordered, screen } from '../../panel/ui/model.ts'
+import { elapsed, memberState, problem, refusal, setLanguage, taskState } from '../../panel/ui/words.ts'
+import { teamView } from '../../panel/ui/team.ts'
+import type { NextStep, Problem, RefusalCode } from '../../panel/protocol.ts'
+
+const draw = (scene: string) => teamView(scenes[scene](), { sections: new Map(), now: Date.now(), dismiss: null }).value
+
+test('each empty state has its own screen, and a readable half is always shown', () => {
+  for (const [scene, expected] of Object.entries({
+    'no-workspace': 'no-workspace', remote: 'remote', missing: 'missing', unreadable: 'unreadable', 'no-plan': 'no-plan',
+    'unreadable-with-team': 'board', unreachable: 'board', partial: 'board', working: 'board',
+  })) assert.equal(screen(scenes[scene]()), expected, scene)
+})
+
+test('reported and waiting for a check never read as verified', () => {
+  for (const language of ['ja', 'en'] as const) {
+    setLanguage(language)
+    assert.match(memberState('reported'), language === 'ja' ? /未検証/ : /not yet checked/)
+    assert.notEqual(taskState('awaiting-check'), taskState('verified'))
+  }
+  setLanguage('ja')
+})
+
+test('a missing team is only reported when Orca was readable', () => {
+  assert.match(draw('unreachable'), /動いているかどうかを確認できません/)
+  assert.doesNotMatch(draw('unreachable'), /動いているチームはありません/)
+  assert.equal(canStart(scenes.unreachable()), false)
+  assert.equal(canStart(scenes.ready()), true)
+  assert.equal(canStart(scenes.working()), false)
+  assert.equal(canStart(scenes.uncertain()), false)
+})
+
+test('unknown values stay unknown', () => {
+  assert.equal(elapsed(null, Date.now()), null)
+  const page = draw('partial')
+  for (const words of ['経過時間不明', 'モデル不明', '担当タスク不明', '進み具合を確認できません', '進行役を確認できません']) assert.match(page, new RegExp(words))
+  assert.doesNotMatch(page, /<progress/)
+})
+
+test('elapsed time', () => {
+  assert.deepEqual([0, 59, 60, 125, 1440, 4000].map((m) => elapsed(0, m * 60000)), ['1分未満', '59分', '1時間', '2時間5分', '1日', '2日'])
+})
+
+test('every next step has a sentence and an owner without codes or IDs', () => {
+  const codes: NextStep['code'][] = ['answer-question', 'wait-for-team', 'review-report', 'reconcile', 'run-check', 'start-team', 'resolve-blocker', 'confirm-close', 'complete', 'no-plan', 'unknown']
+  for (const language of ['ja', 'en'] as const) {
+    setLanguage(language)
+    for (const code of codes) for (const owner of ['you', 'coordinator', 'member', 'none'] as const) for (const known of [true, false]) {
+      const board = { ...scenes.question(), next: { code, owner, member: known ? 'd-1' : 'gone', nodes: known ? ['T-04'] : ['T-99'] } }
+      const text = nextSentence(board) + nextOwner(board)
+      assert.ok(text.length > 8)
+      assert.doesNotMatch(text, /T-\d|d-1|gone|undefined|null/)
+      if (code.includes('-')) assert.ok(!text.includes(code))
+    }
+  }
+  setLanguage('ja')
+})
+
+test('the next step offers the matching action', () => {
+  assert.deepEqual(nextAction(scenes.ready()), { act: 'start' })
+  assert.deepEqual(nextAction(scenes.question()), { act: 'open', key: 'launch-1', answer: true })
+  assert.deepEqual(nextAction(scenes.stuck()), { act: 'open', key: 'd-1', answer: false })
+  assert.equal(nextAction(scenes.complete()), null)
+  assert.equal(nextAction(scenes.uncertain()), null)
+  assert.deepEqual(nextAction(scenes.unreachable()), { act: 'refresh' })
+  const board = scenes.question()
+  const run = live(board)[0]
+  assert.equal(answerKey({ ...run, coordinator: null }, run.questions[0]), 'd-1')
+})
+
+test('stuck members and tasks come first', () => {
+  const { members } = scenes.working().runs[0]
+  assert.equal(ordered([members[2], { ...members[0], state: 'lost' }])[0].state, 'lost')
+  assert.equal(groups(scenes.working().project.tasks)[0].state, 'blocked')
+  assert.equal(groups(scenes.working().project.tasks).at(-1)!.state, 'verified')
+})
+
+test('board text is always escaped', () => {
+  assert.equal(html`<p title="${hostile}">${[hostile]}</p>`.value.match(/<(?!\/?p)/), null)
+  assert.doesNotMatch(draw('hostile'), /<img|<script/)
+  assert.doesNotMatch(long(new Map(), hostile, hostile, 5).value, /<img|<script/)
+})
+
+test('problems and refusals say what to do and stay free of internal names', () => {
+  const problems: Problem[] = ['orca-cli-missing', 'orca-unreachable', 'orca-partial', 'python-missing', 'core-missing', 'core-unsupported', 'core-unreadable', 'core-changed', 'models-unknown', 'remote-workspace']
+  const refusals: RefusalCode[] = ['no-workspace', 'remote-workspace', 'no-plan', 'core-unreadable', 'intent-inactive', 'nothing-ready', 'work-in-progress', 'team-running', 'stale', 'agent-unavailable', 'invalid']
+  for (const language of ['ja', 'en'] as const) {
+    setLanguage(language)
+    const all = [...problems.map(problem), ...refusals.map(refusal)]
+    for (const { title, body } of all) {
+      assert.ok(title && body)
+      assert.doesNotMatch(title + body, /\bcore\b|dispatch|\bRun\b|worker|claim|intent|proposalId/i)
+    }
+    assert.equal(new Set(refusals.map((code) => refusal(code).title)).size, refusals.length)
+  }
+  setLanguage('ja')
+})
