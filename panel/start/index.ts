@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { homedir } from 'node:os'
 import { OrcaCliError } from '../facts.ts'
 import type { LaunchRecord, LocalWorkspace, StarterDeps } from '../facts.ts'
 import type { AgentChoice, CrewRequests, LaunchReply, Proposal, Refusal, RefusalCode } from '../protocol.ts'
@@ -38,7 +39,9 @@ export function createStarter(deps: StarterDeps): Starter {
   async function read(workspace: LocalWorkspace, slots: number) {
     const reading = await deps.readCore(workspace.path, slots)
     const running = await deps.teamRunning(workspace, reading)
-    return { reading, proposal: buildProposal(workspace, reading, running, slots, deps.pluginDir, clean) }
+    const folders = { workspace: workspace.path, home: homedir() }
+    const shown = (text: string, max: number) => clean(text, max, folders)
+    return { reading, proposal: buildProposal(workspace, reading, running, slots, deps.pluginDir, shown) }
   }
 
   const installed = async () => (await deps.cli(['agent', 'installed'], { timeoutMs: 15_000 }) as Installed).agents

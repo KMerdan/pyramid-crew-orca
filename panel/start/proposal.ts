@@ -10,7 +10,7 @@ export const refuse = (code: RefusalCode, nodes: string[] = []): Refusal => ({ s
 export interface Target { id: string; title: string; kind: string; stage: Stage | null }
 
 /** Project text without paths, guards and tags, as the board shows it. */
-export type Clean = (text: string, max?: number) => string
+export type Clean = (text: string, max: number) => string
 
 /** IDs stand in commands and tags of the brief. */
 const plainId = /^[A-Z][A-Z0-9-]{0,79}$/
