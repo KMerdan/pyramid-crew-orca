@@ -2,7 +2,7 @@
 // It comes from crew_board.py, which uses core_reader.py. Never call pyramid.py
 // directly: an ordinary inspect can recover or write project files.
 // Worker side only: it holds local paths and must never reach the panel.
-import type { Models, Problem, TaskRow } from './protocol.ts'
+import type { Models, Problem, SeatName, TaskRow } from './protocol.ts'
 
 export interface CoreGroup {
   ids: string[]
@@ -56,6 +56,10 @@ export interface LaunchRecord {
 /** The coordinator puts this in its Run's objective. It is the only link from a Run to a launch. */
 export const runTag = (launchId: string) => `[crew:${launchId}]`
 export const launchIdPattern = /\[crew:([0-9a-f]{12})\]/
+
+/** Ends the first line of a worker's task, which Orca uses as its title. The only source of a worker's seat. */
+export const seatTag = (seat: SeatName, nodeId: string | null) => `[seat:${seat}${nodeId ? ` ${nodeId}` : ''}]`
+export const seatPattern = /\[seat:([a-z]+)(?: ([A-Z][A-Z0-9-]{0,79}))?\]/
 
 /** One read or one launch through Orca's CLI, always `--environment local --json`. Resolves to `result`. */
 export type OrcaCli = (args: string[], options?: { timeoutMs?: number; signal?: AbortSignal }) => Promise<unknown>

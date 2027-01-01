@@ -21,7 +21,9 @@ export type Problem =
   | 'models-unknown' | 'remote-workspace'
 
 export type TaskState =
-  | 'ready' | 'working' | 'paused' | 'blocked' | 'needs-rework'
+  | 'ready' | 'working' | 'paused' | 'needs-rework'
+  | 'locked'                        // waits for other tasks, nothing is wrong
+  | 'blocked'                       // somebody has to solve something
   | 'awaiting-check'                // implemented, not accepted
   | 'verified'
 
@@ -61,12 +63,19 @@ export interface Member {
   seat: SeatName | null
   task: string | null
   nodeId: string | null
-  /** reported means the worker finished talking. It never means accepted. */
-  state: 'starting' | 'working' | 'waiting' | 'reported' | 'failed' | 'lost' | 'unknown'
+  /**
+   * waiting: needs an answer. idle: ended its turn without a report and Orca
+   * wakes it, the normal state of a coordinator while its team works.
+   * reported: finished talking. It never means accepted.
+   */
+  state: 'starting' | 'working' | 'waiting' | 'idle' | 'reported' | 'failed' | 'lost' | 'unknown'
   agent: string | null
   model: string | null
   since: number | null
-  openable: boolean
+  /** What crew.open can bring up. Orca cannot show one chat, only its workspace. */
+  opens: 'terminal' | 'workspace' | null
+  /** Title of its chat in Orca, so that the owner can find it there. */
+  chat: string | null
 }
 
 export interface Question {
@@ -109,8 +118,8 @@ export interface Board {
   project: Project
   /** Newest first. Only Runs tied to this workspace. */
   runs: TeamRun[]
-  /** Runs with nothing that ties them to a workspace. A count only, never their text. */
-  unlinkedRuns: number
+  /** Runs with nothing that ties them to a workspace. A count only. null when Orca could not be read. */
+  unlinkedRuns: number | null
   next: NextStep
   problems: Problem[]
   observedAt: number
@@ -167,7 +176,7 @@ export type LaunchReply =
 
 export interface CrewRequests {
   'crew.board': { input: null; output: Board }
-  'crew.open': { input: { key: string }; output: { opened: boolean } }
+  'crew.open': { input: { key: string }; output: { shown: 'terminal' | 'workspace' | null } }
   'crew.agents': { input: null; output: { agents: AgentChoice[] } }
   'crew.proposal': { input: { slots: number }; output: Proposal | Refusal }
   /** The owner looked and no team is running. Refused once the launch has a Run. */
