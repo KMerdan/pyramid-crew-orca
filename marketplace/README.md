@@ -21,7 +21,7 @@ Pyramid Taskの計画を進めるチームを、Orcaの右サイドバーに表�
 - `storage:own`: 表示言語と開始の記録を保存するため
 - `settings:own`: Pyramid TaskとPythonの場所の設定を読むため
 
-プロジェクトには何も書き込みません。未回答の質問は表示しますが、受信済みにはせず、返信もしません。
+プロジェクトには何も書き込みません。未回答の質問は表示しますが、既読にはせず、返信もしません。
 
 [詳しい使い方](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md) · [`.crew.json` エディター](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) · [README](https://github.com/KMerdan/pyramid-crew-orca/blob/main/README.md)
 

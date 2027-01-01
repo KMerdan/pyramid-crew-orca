@@ -64,10 +64,10 @@ Use a disposable publisher and a clean recipient for the link rehearsal. Check t
 
 The [Orca directory](https://orca.dev/plugins/add) reads the root manifest of the newest version tag. Prepare an install-only commit with the reviewed source commit as its parent. Use the new directory produced by `python3 -B tools/package_view.py "$STAGE"` (see the [editor checks](docs/collaboration.md)) as the entire root of that commit. Keep the source branch intact. The listing guide becomes the package README.
 
-Redraw the listing pictures when the sidebar changes. They show the real interface with invented data only. Look at each one before you commit it. Playwright must be available to Node 23 or later, and `CHROMIUM_PATH` can name an installed Chromium.
+Redraw the listing pictures when the sidebar changes. They show the real interface with invented data only. Look at each one before you commit it. Playwright must be installed, and `CHROMIUM_PATH` can name an installed Chromium.
 
 ```sh
-node marketplace/pictures.mjs
+node --experimental-strip-types marketplace/pictures.mjs
 ```
 
 Run `orca plugin validate . --json`, `orca plugin inspect . --json`, `orca plugin check . --json` and `orca plugin release-entry . --json` in a clean checkout of the package commit. Check the file list, grants and content hash against the staged folder. The tag is `v` plus the `version` in the manifest. Keep the `orca-plugin` topic on the public repository. Use a new version for updates and leave older tags in place.
