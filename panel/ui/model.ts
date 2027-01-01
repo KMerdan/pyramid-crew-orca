@@ -1,6 +1,6 @@
 // Decisions about a board, without any page. main.ts and the views only draw.
 import type { Board, Member, NextStep, Problem, Question, TaskRow, TaskState, TeamRun } from '../protocol.ts'
-import { seatName, t } from './words.ts'
+import { lifecycle, seatName, t } from './words.ts'
 
 export type Screen = 'no-workspace' | 'remote' | 'missing' | 'unreadable' | 'no-plan' | 'board'
 
@@ -145,6 +145,7 @@ export function nextOwner(board: Board): string {
   if (owner === 'coordinator') return t('進行役の番です', 'Coordinator’s turn')
   if (owner === 'member') return member ? t(`${who(member)}の番です`, `${who(member)}’s turn`) : t('メンバーの番です', 'A member’s turn')
   if (owner === 'unclear') return t('確認できません', 'Unclear')
+  if (owner === 'ended') return lifecycle('archived')
   return t('対応は不要です', 'Nothing for you to do')
 }
 
