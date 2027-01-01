@@ -46,13 +46,15 @@ const memberStates: Record<Member['state'], Pair> = {
   unknown: ['状態不明', 'Status unknown'],
 }
 /** A coordinator rests between turns until Orca wakes it. A worker that does so has left its task open. */
-export const memberState = ({ state, seat }: Pick<Member, 'state' | 'seat'>) =>
-  state === 'idle' && seat === 'coordinator' ? t('チームの報告待ち', 'Waiting for its team') : say(memberStates[state])
+export const memberState = ({ state, seat }: Pick<Member, 'state' | 'seat'>, stalled = false) =>
+  state !== 'idle' || seat !== 'coordinator' ? say(memberStates[state])
+    : stalled ? t('止まっています', 'Has stopped') : t('チームの報告待ち', 'Waiting for its team')
 
 const runStates: Record<TeamRun['state'], Pair> = {
   starting: ['起動中', 'Starting'],
   active: ['進行中', 'In progress'],
   waiting: ['返答待ち', 'Waiting for an answer'],
+  stalled: ['誰も作業していない', 'Nobody is working'],
   settled: ['終了', 'Ended'],
   unknown: ['状態不明', 'Status unknown'],
 }

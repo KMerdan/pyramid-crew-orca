@@ -19,7 +19,7 @@ const memberIcons: Record<Member['state'], string> = {
   starting: 'hollow', working: 'work', waiting: 'question', idle: 'pause', reported: 'file', failed: 'conflict', lost: 'conflict', unknown: 'unknown',
 }
 const runIcons: Record<TeamRun['state'], string> = {
-  starting: 'hollow', active: 'work', waiting: 'question', settled: 'flag', unknown: 'unknown',
+  starting: 'hollow', active: 'work', waiting: 'question', stalled: 'pause', settled: 'flag', unknown: 'unknown',
 }
 const taskIcons: Record<TaskState, string> = {
   blocked: 'conflict', 'needs-rework': 'rotate', 'awaiting-check': 'awaiting', working: 'work', paused: 'pause', ready: 'arrow', locked: 'lock', verified: 'verified',
@@ -66,25 +66,36 @@ function questions(board: Board, view: TeamView) {
   </section>`
 }
 
-function person(board: Board, member: Member, view: TeamView) {
+function person(board: Board, member: Member, view: TeamView, stalled = false) {
   const title = member.task ?? (member.nodeId && titleOf(board, member.nodeId))
   const time = elapsed(member.since, view.now)
-  const resting = member.state === 'idle' && member.seat === 'coordinator'
+  const resting = member.state === 'idle' && member.seat === 'coordinator' && !stalled
   const model = member.model ?? t('モデル不明', 'Model unknown')
   const body = html`${svg(portrait(member.seat))}
     <span class="who"><b><bdi>${who(member)}</bdi></b>${member.seat && who(member) !== seatName(member.seat) ? html`<small>${seatName(member.seat)}</small>` : ''}</span>
     ${member.opens ? html`<span class="go">${glyph('show')}</span>` : ''}
     <span class="what"><bdi>${title ?? (member.seat === 'coordinator' ? t('チーム全体の進行', 'Runs the team') : t('担当タスク不明', 'Task unknown'))}</bdi></span>
-    <span class="how">${resting ? chip('member', 'resting', 'clock', memberState(member)) : chip('member', member.state, memberIcons[member.state], memberState(member))}${time || !resting ? html`<small>${time ?? t('経過時間不明', 'Time unknown')}</small>` : ''}<small><bdi>${member.agent ? `${agentName(member.agent)} · ` : ''}${model}</bdi></small></span>
+    <span class="how">${resting ? chip('member', 'resting', 'clock', memberState(member)) : chip('member', member.state, memberIcons[member.state], memberState(member, stalled))}${time || !resting ? html`<small>${time ?? t('経過時間不明', 'Time unknown')}</small>` : ''}<small><bdi>${member.agent ? `${agentName(member.agent)} · ` : ''}${model}</bdi></small></span>
     ${member.opens ? html`<span class="sr">${openLabel(member)}</span>` : ''}`
   return html`<li data-member="${member.key}" data-state="${member.state}">${member.opens
     ? button('open', body, { arg: member.key, style: 'member' })
     : html`<div class="member">${body}</div>`}</li>`
 }
 
+/** Only the owner can tell that a launch is over, so this asks twice. */
+function settle(run: TeamRun, view: TeamView, ask: string, sure: string, yes: string) {
+  if (view.dismiss?.id !== run.id) return button('dismiss-ask', ask, { arg: run.id, style: 'link' })
+  const { sending } = view.dismiss
+  return html`<div class="confirm" role="group" aria-labelledby="confirm-text">
+    <p id="confirm-text">${sure}</p>
+    <div class="actions">
+      ${button('dismiss', sending ? t('送信中…', 'Sending…') : yes, { arg: run.id, style: 'cta', off: sending })}
+      ${button('dismiss-cancel', t('やめる', 'Cancel'), { off: sending })}
+    </div>
+  </div>`
+}
+
 function lostLaunch(run: TeamRun, view: TeamView) {
-  const confirming = view.dismiss?.id === run.id
-  const sending = confirming && view.dismiss!.sending
   return html`<div class="notice warn">
     ${glyph('unknown')}<div>
       <p class="head">${t('チームが動いているかもしれません', 'A team may be running')}</p>
@@ -93,29 +104,32 @@ function lostLaunch(run: TeamRun, view: TeamView) {
         ${run.coordinator?.opens ? button('open', t('ワークスペースを開く', 'Open workspace'), { arg: run.coordinator.key, style: 'quiet' }) : ''}
         ${button('refresh', t('最新の状態を見る', 'Refresh'), { arg: 'launch', style: 'quiet' })}
       </div>
-      ${confirming
-        ? html`<div class="confirm" role="group" aria-labelledby="confirm-text">
-            <p id="confirm-text">${t('本当に動いていませんか。動いているチームがあると、同じ作業が二重に進みます。', 'Are you sure none is running? If one is, the same work would be done twice.')}</p>
-            <div class="actions">
-              ${button('dismiss', sending ? t('送信中…', 'Sending…') : t('動いていないので、記録を消す', 'None is running, clear this entry'), { arg: run.id, style: 'cta', off: sending })}
-              ${button('dismiss-cancel', t('やめる', 'Cancel'), { off: sending })}
-            </div>
-          </div>`
-        : button('dismiss-ask', t('確認したが、チームは動いていない', 'I checked, no team is running'), { arg: run.id, style: 'link' })}
+      ${settle(run, view, t('確認したが、チームは動いていない', 'I checked, no team is running'),
+        t('本当に動いていませんか。動いているチームがあると、同じ作業が二重に進みます。', 'Are you sure none is running? If one is, the same work would be done twice.'),
+        t('動いていないので、記録を消す', 'None is running, clear this entry'))}
     </div>
   </div>`
 }
 
+/** The coordinator ended its turn before it opened a Run. Usually it has something to say. */
+const neverStarted = (run: TeamRun, view: TeamView) => html`<div class="pad">
+    <p class="mini">${t('進行役はメンバーを呼ぶ前に止まりました。理由か質問がチャットに書かれているはずです。', 'The coordinator stopped before it brought anyone in. Its chat should say why, or ask you something.')}</p>
+    ${settle(run, view, t('このチームは使わない', 'I do not need this team'),
+      t('記録を消すと、新しいチームを始められます。同じ作業が二重に進まないよう、この進行役のチャットは続けないでください。', 'Clearing it lets you start a new team. Do not continue in this coordinator’s chat, or the same work could be done twice.'),
+      t('記録を消す', 'Clear this entry'))}
+  </div>`
+
 function team(board: Board, run: TeamRun, view: TeamView) {
-  if (run.dismissable) return html`<section class="block"><h2>${t('チーム', 'Team')}</h2>${lostLaunch(run, view)}</section>`
+  const stalled = run.state === 'stalled'
+  if (run.dismissable && !stalled) return html`<section class="block"><h2>${t('チーム', 'Team')}</h2>${lostLaunch(run, view)}</section>`
   return html`<section class="block">
     <h2>${t('チーム', 'Team')}${chip('run', run.state, runIcons[run.state], runState(run.state))}</h2>
     ${run.objective && long(view.sections, 'objective:' + run.id, run.objective, 90)}
     <ul class="people">
-      ${run.coordinator ? person(board, run.coordinator, view) : html`<li class="absent">${t('進行役を確認できません。', 'The coordinator cannot be identified.')}</li>`}
+      ${run.coordinator ? person(board, run.coordinator, view, stalled) : html`<li class="absent">${t('進行役を確認できません。', 'The coordinator cannot be identified.')}</li>`}
       ${ordered(run.members).map((member) => person(board, member, view))}
     </ul>
-    ${run.members.length ? '' : html`<p class="mini pad">${t('ほかのメンバーはまだいません。必要になると進行役が呼びます。', 'No other members yet. The coordinator brings them in when needed.')}</p>`}
+    ${run.dismissable ? neverStarted(run, view) : run.members.length ? '' : html`<p class="mini pad">${t('ほかのメンバーはまだいません。必要になると進行役が呼びます。', 'No other members yet. The coordinator brings them in when needed.')}</p>`}
   </section>`
 }
 

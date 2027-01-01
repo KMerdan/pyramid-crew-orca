@@ -197,6 +197,27 @@ test('a dismissed launch frees the start', async (t) => {
   await act(page, 'start').waitFor()
 })
 
+test('a team whose coordinator never started it explains itself and can be cleared', async (t) => {
+  const page = await open(t, { scene: 'never-started' })
+  const text = await page.locator('main').innerText()
+  assert.match(text, /進行役が止まっています。チャットを読んで/)
+  assert.doesNotMatch(text, /返事が届きませんでした|チームの報告待ち|進行中/)
+  await act(page, 'dismiss-ask').click()
+  assert.equal(await count(page, 'crew.dismiss'), 0)
+  await page.evaluate(async () => { const { scenes } = await import('/dev/sample.ts'); sim.answers['crew.board'] = scenes.ready })
+  await act(page, 'dismiss').click()
+  await act(page, 'start').waitFor()
+})
+
+test('a stalled team names who stopped and cannot be cleared', async (t) => {
+  const page = await open(t, { scene: 'stalled' })
+  const text = await page.locator('main').innerText()
+  assert.match(text, /ソラが止まっています。チャットを読んで/)
+  assert.match(text, /誰も作業していない/)
+  assert.doesNotMatch(text, /チームの報告待ち/)
+  assert.equal(await act(page, 'dismiss-ask').count(), 0)
+})
+
 test('a workspace switch clears the board at once and drops the late reply', async (t) => {
   const page = await open(t)
   await page.evaluate(() => sim.held.add('crew.board'))
@@ -305,6 +326,17 @@ test('loading is its own state', async (t) => {
   await page.evaluate(() => { sim.held.add('crew.board'); sim.workspace('ws-b') })
   await page.getByText('読み込んでいます').waitFor()
   assert.equal(await page.locator('main').getAttribute('aria-busy'), 'true')
+})
+
+test('the title keeps the focus when the proposal arrives', async (t) => {
+  const page = await open(t, { scene: 'ready' })
+  await page.evaluate(() => { sim.held.add('crew.proposal') })
+  await act(page, 'start').click()
+  const focused = () => page.evaluate(() => document.activeElement.tagName)
+  assert.equal(await focused(), 'H1')
+  await page.evaluate(() => sim.release('crew.proposal'))
+  await page.locator('[data-act=launch]:not([aria-disabled])').waitFor()
+  assert.equal(await focused(), 'H1')
 })
 
 test('the whole start works from the keyboard', async (t) => {

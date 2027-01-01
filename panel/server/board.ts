@@ -9,8 +9,6 @@ import { linkOf, type AgentRow, type OrcaReading, type RunDetail, type RunRow, t
 /** A Run with what the next step needs. Only the TeamRun part reaches the panel. */
 export interface Team extends TeamRun {
   questionsRead: boolean
-  /** Not settled, yet nobody works and nothing is asked. */
-  stalled: boolean
   /** Members at a prompt that only a person can answer. */
   prompts: string[]
   /** Failed, lost and reported members whose result nobody has dealt with yet. */
@@ -148,12 +146,11 @@ function teamOf(run: RunRow, link: 'launched' | 'workers', launch: LaunchRecord 
     : is('working') || lead === 'working' ? 'active'
     : is('starting') || lead === 'starting' ? 'starting'
     : is('unknown') || lead === 'unknown' ? 'unknown'
-    : unsettled ? 'active' : 'settled'
-  const stalled = state === 'active' && !is('working') && lead !== 'working'
+    : unsettled ? 'stalled' : 'settled'
   return {
     id: run.id, objective: clean(run.objective), link, state, coordinator, members,
     questions: asked, createdAt: run.createdAt, dismissable: false,
-    questionsRead: !!questions, stalled, prompts, places,
+    questionsRead: !!questions, prompts, places,
     broken: members.filter((member) => (member.state === 'failed' || member.state === 'lost') && open(member)).map((member) => member.key),
     reported: members.filter((member) => member.state === 'reported' && open(member)).map((member) => member.key),
   }
@@ -169,12 +166,12 @@ function launchOnly(launch: LaunchRecord, orca: OrcaReading, started: ReadonlySe
   const gone = coordinator.state === 'lost' || !launch.sessionId   // without a session nobody but the owner can look
   const asks = row?.state === 'waiting' || row?.state === 'blocked'
   const state = pending ? 'starting' : uncertain || coordinator.state === 'lost' || coordinator.state === 'unknown' ? 'unknown'
-    : coordinator.state === 'waiting' ? 'waiting' : coordinator.state === 'idle' ? 'active' : 'starting'
+    : coordinator.state === 'waiting' ? 'waiting' : coordinator.state === 'idle' ? 'stalled' : 'starting'
   return {
     id: launch.id, objective: '', link: 'launched', state, coordinator, members: [], questions: [], createdAt: launch.at,
     // If Orca's Runs or agents are unreadable, the team may well be there.
-    dismissable: !!orca.runs && !pending && (uncertain || (!!orca.agents && gone)),
-    questionsRead: true, stalled: state === 'active', prompts: asks ? [launch.id] : [], broken: [], reported: [], places,
+    dismissable: !!orca.runs && !pending && (uncertain || state === 'stalled' || (!!orca.agents && gone)),
+    questionsRead: true, prompts: asks ? [launch.id] : [], broken: [], reported: [], places,
   }
 }
 

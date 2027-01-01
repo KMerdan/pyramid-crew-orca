@@ -52,12 +52,13 @@ function paint(region: HTMLElement, markup: Markup | '') {
   if (drawn.get(region) === value) return
   drawn.set(region, value)
   const active = document.activeElement
-  const key = active instanceof HTMLElement && region.contains(active) ? active.dataset.focus : undefined
+  const held = active instanceof HTMLElement && region.contains(active) ? active : null
   const top = window.scrollY
   const code = region.querySelector('pre')?.scrollTop ?? 0
   region.innerHTML = value
-  if (key !== undefined) {
-    const same = Array.from(region.querySelectorAll<HTMLElement>('[data-focus]')).find((item) => item.dataset.focus === key)
+  if (held) {
+    // A title has no key of its own. It gets the focus back as the fallback.
+    const same = Array.from(region.querySelectorAll<HTMLElement>('[data-focus]')).find((item) => item.dataset.focus === held.dataset.focus)
     ;(same ?? region.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true })
   }
   const pre = region.querySelector('pre')

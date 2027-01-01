@@ -92,7 +92,8 @@ export interface TeamRun {
   objective: string
   /** launched: started from this panel. workers: a worker sits in this workspace or its child. */
   link: 'launched' | 'workers'
-  state: 'starting' | 'active' | 'waiting' | 'settled' | 'unknown'
+  /** stalled: not settled, yet nobody works and nothing is asked. */
+  state: 'starting' | 'active' | 'waiting' | 'stalled' | 'settled' | 'unknown'
   coordinator: Member | null
   members: Member[]
   questions: Question[]

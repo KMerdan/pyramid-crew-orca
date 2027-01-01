@@ -67,9 +67,11 @@ function subject(board: Board, nodes: string[]): string | null {
 const short = (text: string, limit: number) => (text.length > limit ? text.slice(0, limit - 1) + '…' : text)
 export const who = ({ name, seat }: Member) => seat === 'coordinator' ? seatName(seat) : short(name, 40) || (seat ? seatName(seat) : t('メンバー', 'A member'))
 
+const whoever = (member: Member) => member.seat === 'coordinator' ? t('進行役', 'The coordinator') : who(member)
+
 export function nextSentence(board: Board): string {
   const running = live(board)
-  if (running.length && running.every((run) => run.dismissable)) return t('前に頼んだチームが動いているか確かめてください。', 'Check whether the team you started is running.')
+  if (running.length && running.every((run) => run.dismissable && run.state !== 'stalled')) return t('前に頼んだチームが動いているか確かめてください。', 'Check whether the team you started is running.')
   const { code, owner, member: key, nodes } = board.next
   const asker = code === 'answer-question' ? firstQuestion(board)?.question.from ?? key : key
   const member = findMember(board, asker)
@@ -86,7 +88,11 @@ export function nextSentence(board: Board): string {
     'review-report': () => you
       ? name ? t(`${name}の報告を確認してください。`, `Review the report from ${name}.`) : t('届いた報告を確認してください。', 'Review the new report.')
       : name ? t(`${name}の報告が届きました。進行役が内容を確かめます。`, `${name} reported. The coordinator checks it next.`) : t('報告が届きました。進行役が内容を確かめます。', 'A report arrived. The coordinator checks it next.'),
-    reconcile: () => task
+    reconcile: () => member
+      ? you
+        ? t(`${whoever(member)}が止まっています。チャットを読んで、どう進めるか決めてください。`, `${whoever(member)} has stopped. Read its chat and decide how to go on.`)
+        : t(`${whoever(member)}が止まっています。進行役が対応する番です。`, `${whoever(member)} has stopped. The coordinator deals with it next.`)
+      : task
       ? t(`${task}に途中の作業が残っています。続けるか手放すかを決めてください。`, `${task} has unfinished work. Decide whether to continue or release it.`)
       : t('途中の作業が残っています。続けるか手放すかを決めてください。', 'Some work is unfinished. Decide whether to continue or release it.'),
     'run-check': () => task

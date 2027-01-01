@@ -90,6 +90,21 @@ export const scenes: Record<string, () => Board> = {
     })],
     next: { code: 'wait-for-team', owner: 'member', member: 'd-1', nodes: ['T-04'] },
   }),
+  stalled: () => board({
+    runs: [run({
+      state: 'stalled', coordinator: { ...coordinator, state: 'idle', since: null },
+      members: [member('d-2', 'ソラ', { nodeId: 'T-05', state: 'idle', since: ago(9), opens: 'workspace', chat: 'エラー一覧の実装' })],
+    })],
+    next: { code: 'reconcile', owner: 'you', member: 'd-2', nodes: ['T-05'] },
+  }),
+  'never-started': () => board({
+    runs: [run({
+      id: 'abcdefabcdef', state: 'stalled', objective: '', members: [], dismissable: true,
+      coordinator: { ...coordinator, key: 'abcdefabcdef', state: 'idle', since: null },
+    })],
+    project: { ...board().project, tasks: idle },
+    next: { code: 'reconcile', owner: 'you', member: 'abcdefabcdef', nodes: [] },
+  }),
   stuck: () => board({
     runs: [run({ members: [
       member('d-1', 'ミナト', { nodeId: 'T-04', state: 'failed', since: ago(25) }),

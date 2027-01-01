@@ -152,7 +152,7 @@ button[aria-disabled="true"] { cursor: default; opacity: .55 }
 .chip { display: inline-flex; align-items: center; gap: 4px; color: var(--soft); font-size: 12.5px; font-weight: 600 }
 .chip .ico { width: 15px; height: 15px }
 .member-working, .run-active, .member-starting, .run-starting { color: var(--blue) }
-.member-waiting, .member-idle, .run-waiting { color: var(--amber) }
+.member-waiting, .member-idle, .run-waiting, .run-stalled { color: var(--amber) }
 .member-reported { color: var(--lilac) }
 .member-failed, .member-lost { color: var(--pink) }
 .block > h2 .chip { margin-inline-start: auto }

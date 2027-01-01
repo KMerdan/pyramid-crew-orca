@@ -9,7 +9,7 @@ const person = (key: string, state: Member['state'], nodeId: string | null = nul
   ({ key, name: key, seat: null, task: null, nodeId, state, agent: null, model: null, since: null, opens: 'workspace', chat: null })
 const team = (change: Partial<Team> = {}): Team => ({
   id: 'run', objective: '', link: 'launched', state: 'settled', coordinator: person('boss', 'working'), members: [], questions: [],
-  createdAt: 1, dismissable: false, questionsRead: true, stalled: false, prompts: [], broken: [], reported: [], places: new Map(), ...change,
+  createdAt: 1, dismissable: false, questionsRead: true, prompts: [], broken: [], reported: [], places: new Map(), ...change,
 })
 const asked = { id: 'q', from: 'w', text: '?', askedAt: null }
 const plan = core({
@@ -60,7 +60,7 @@ test('what could not be read stops the table instead of falling through', () => 
 
 test('a team in which nobody works is not called working', () => {
   const step = (...teams: Team[]) => { const { code, owner, member, nodes } = nextStep({ core: plan, orcaRead: true, teams }); return [code, owner, member, nodes] }
-  const still = team({ state: 'active', stalled: true, coordinator: person('boss', 'idle') })
+  const still = team({ state: 'stalled', coordinator: person('boss', 'idle') })
   assert.deepEqual(step(still), ['reconcile', 'you', 'boss', []])
   assert.deepEqual(step({ ...still, members: [person('w', 'idle', 'W')] }), ['reconcile', 'you', 'w', ['W']])
   assert.deepEqual(step(still, team({ state: 'active', members: [person('x', 'working')] })), ['wait-for-team', 'member', 'x', []])

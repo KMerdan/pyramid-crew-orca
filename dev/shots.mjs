@@ -34,6 +34,7 @@ await Promise.all([
     await page.locator('.member').nth(1).click()
     await page.locator('.guide').waitFor()
   } }),
+  shot('stalled'), shot('never-started', { theme: 'light', lang: 'en' }), shot('never-started', { width: 280, act: press('dismiss-ask') }),
   shot('ready', { width: 420 }),
   shot('partial'), shot('unreachable', { theme: 'light' }), shot('unreadable-with-team'), shot('complete', { theme: 'light' }), shot('old'),
   shot('no-plan'), shot('no-workspace', { theme: 'light' }), shot('missing'), shot('unreadable', { lang: 'en' }), shot('hostile', { width: 280 }),
