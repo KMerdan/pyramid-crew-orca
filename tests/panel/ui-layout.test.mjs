@@ -18,7 +18,7 @@ async function audit(page, where) {
   assert.deepEqual(page.errors, [], where)
 }
 
-const scenes = ['working', 'question', 'stuck', 'reported', 'ready', 'uncertain', 'complete', 'partial', 'unreachable', 'no-workspace',
+const scenes = ['working', 'question', 'idle', 'stuck', 'reported', 'ready', 'uncertain', 'complete', 'partial', 'unreachable', 'no-workspace',
   'remote', 'no-plan', 'unreadable', 'unreadable-with-team', 'missing', 'old', 'hostile']
 describe('layout', { concurrency: 4 }, () => {
 for (const width of [280, 320, 420, 620]) for (const theme of ['light', 'dark']) for (const lang of ['ja', 'en']) {
@@ -30,6 +30,11 @@ for (const width of [280, 320, 420, 620]) for (const theme of ['light', 'dark'])
       await settled(page)
       await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true }))
       if (scene === 'uncertain') await act(page, 'dismiss-ask').click()
+      if (scene === 'idle' || scene === 'hostile') {
+        await page.evaluate(() => { sim.answers['crew.open'] = () => ({ shown: 'workspace' }) })
+        await page.locator('.member').nth(1).click()
+        await page.locator('.guide').waitFor()
+      }
       await audit(page, `${scene} ${width} ${theme} ${lang}`)
     }
     await page.goto(`${site.url}?scene=ready&theme=${theme}&lang=${lang}`)

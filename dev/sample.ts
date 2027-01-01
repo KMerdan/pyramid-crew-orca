@@ -13,14 +13,15 @@ const tasks: TaskRow[] = [
   task('T-03', '重複した行を見つける', 'awaiting-check'),
   task('T-04', '中断したところから再開する', 'working', { claimed: true }),
   task('T-05', 'エラーの行を一覧で見せる', 'working', { claimed: true }),
-  task('T-06', '100件の取り込みを通しで確かめる', 'ready', { stage: 'check', gate: true, kind: 'audit' }),
+  task('T-06', '100件の取り込みを通しで確かめる', 'locked', { stage: 'check', gate: true, kind: 'audit' }),
   task('T-07', '取り込み履歴を保存する', 'blocked'),
+  task('T-08', '履歴から取り込みを取り消す', 'locked'),
 ]
 
 const member = (key: string, name: string, more: Partial<Member>): Member =>
-  ({ key, name, seat: 'builder', task: null, nodeId: null, state: 'working', agent: 'claude', model: 'claude-sonnet-5-6', since: ago(12), openable: true, ...more })
+  ({ key, name, seat: 'builder', task: null, nodeId: null, state: 'working', agent: 'claude', model: 'claude-sonnet-5-6', since: ago(12), opens: 'terminal', chat: null, ...more })
 
-const coordinator = member('launch-1', '', { seat: 'coordinator', agent: 'codex', model: 'gpt-5.5', since: ago(47) })
+const coordinator = member('launch-1', '', { seat: 'coordinator', agent: 'codex', model: 'gpt-5.5', since: ago(47), opens: 'workspace', chat: 'CSV 取り込みの進行' })
 
 export const run = (more: Partial<TeamRun> = {}): TeamRun => ({
   id: 'run-1',
@@ -58,8 +59,8 @@ const board = (more: Partial<Board> = {}): Board => ({
 const emptyProject: Board['project'] = { state: 'none', title: null, goal: null, lifecycle: null, progress: null, tasks: [], tasksOmitted: 0, models: null }
 const settledRun = run({
   id: 'run-0', state: 'settled', objective: '取り込み画面の下書きを作り、列名の読み取りを確かめる', createdAt: ago(3 * 1440),
-  members: [member('d-0', 'リク', { state: 'reported', openable: false })],
-  coordinator: { ...coordinator, key: 'launch-0', openable: false, state: 'reported' },
+  members: [member('d-0', 'リク', { state: 'reported', opens: null })],
+  coordinator: { ...coordinator, key: 'launch-0', opens: null, state: 'reported' },
 })
 const idle = tasks.map((t): TaskRow => (t.state === 'working' ? { ...t, state: 'ready', claimed: false } : t))
 
@@ -78,6 +79,16 @@ export const scenes: Record<string, () => Board> = {
       questions: [{ id: 'q-1', from: 'd-1', text: '50行目で止まった場合、49行目までを残して再開しますか。それとも最初からやり直しますか。', askedAt: ago(18) }],
     }), settledRun],
     next: { code: 'answer-question', owner: 'you', member: 'd-1', nodes: ['T-04'] },
+  }),
+  idle: () => board({
+    runs: [run({
+      coordinator: { ...coordinator, state: 'idle', since: null },
+      members: [
+        member('d-1', 'ミナト', { task: '中断したところから再開する', nodeId: 'T-04' }),
+        member('d-2', 'ソラ', { nodeId: 'T-05', state: 'idle', since: ago(9), opens: 'workspace', chat: 'エラー一覧の実装' }),
+      ],
+    })],
+    next: { code: 'wait-for-team', owner: 'member', member: 'd-1', nodes: ['T-04'] },
   }),
   stuck: () => board({
     runs: [run({ members: [
@@ -106,10 +117,10 @@ export const scenes: Record<string, () => Board> = {
   }),
   partial: () => board({
     project: { ...board().project, progress: null, models: null }, problems: ['orca-partial', 'models-unknown'], unlinkedRuns: 2,
-    runs: [run({ state: 'unknown', coordinator: null, members: [member('d-9', '', { seat: null, state: 'unknown', agent: null, model: null, since: null, openable: false })] })],
+    runs: [run({ state: 'unknown', coordinator: null, members: [member('d-9', '', { seat: null, state: 'unknown', agent: null, model: null, since: null, opens: null })] })],
     next: { code: 'unknown', owner: 'coordinator', member: null, nodes: [] },
   }),
-  unreachable: () => board({ runs: [], problems: ['orca-unreachable'], next: { code: 'unknown', owner: 'you', member: null, nodes: [] } }),
+  unreachable: () => board({ runs: [], unlinkedRuns: null, problems: ['orca-unreachable'], next: { code: 'unknown', owner: 'you', member: null, nodes: [] } }),
   'no-workspace': () => board({ workspace: null, project: emptyProject, runs: [], next: { code: 'unknown', owner: 'none', member: null, nodes: [] } }),
   remote: () => board({ project: emptyProject, runs: [], problems: ['remote-workspace'] }),
   'no-plan': () => board({ project: emptyProject, runs: [], next: { code: 'no-plan', owner: 'you', member: null, nodes: [] } }),
@@ -122,7 +133,7 @@ export const scenes: Record<string, () => Board> = {
     project: { ...board().project, title: evil, goal: evil + evil, tasks: tasks.map((t) => ({ ...t, id: t.id + hostile, title: evil })) },
     runs: [run({
       objective: evil + evil, coordinator: { ...coordinator, name: evil, model: evil, agent: evil, key: `k"${hostile}` },
-      members: [member(hostile, evil, { task: evil, model: evil })],
+      members: [member(hostile, evil, { task: evil, model: evil, opens: 'workspace', chat: evil })],
       questions: [{ id: hostile, from: hostile, text: evil + evil, askedAt: ago(1) }],
     })],
     next: { code: 'answer-question', owner: 'member', member: hostile, nodes: ['T-04' + hostile] },
