@@ -176,9 +176,11 @@ test('shows the recorded model per stage and keeps unknown as null', async () =>
   assert.deepEqual(known.seats.map(seat => [seat.stage, seat.model]), [
     ['execute', 'm-build'], ['execute', 'm-build'], ['check', 'm-check'], ['check', 'm-check']])
   assert.ok(!known.warnings.includes('models-unknown'))
+  assert.ok(known.host)
   const unknown = await proposed(core({ models: null }))
   assert.ok(unknown.seats.every(seat => seat.model === null))
   assert.ok(unknown.warnings.includes('models-unknown'))
+  assert.equal(unknown.host, null)
   assert.match(unknown.prompt, /recorded model unknown, ask the owner/)
   const noStage = await proposed(single(task('T01', undefined, { stage: null })))
   assert.deepEqual([noStage.seats[0].stage, noStage.seats[0].model], [null, null])

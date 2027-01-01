@@ -42,7 +42,7 @@ export function buildProposal(
     kind,
     nodes: nodes.map(({ id, title, kind }) => ({ id, title, kind })),
     joinGate: gate ? { id: gate.id, title: gate.title } : null,
-    slots, seats, warnings,
+    slots, seats, host: facts.models?.host ?? null, warnings,
   }
   const prompt = writePrompt(plan, nodes, facts, skillDir)
   return { status: 'proposal', id: proposalId(workspace, facts, plan, prompt), ...plan, prompt }
