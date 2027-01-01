@@ -51,11 +51,13 @@ export interface World {
   /** Latest dispatch by task, when task-list does not name it. */
   latest: Record<number, { dispatch: number; status?: string }>
   waits: number[]
+  /** Who made the dispatches of a task, when not the coordinator. */
+  creators: Record<number, string | null>
   /** Commands that fail, by the start of their arguments. */
   fail: Record<string, string>
 }
 export const world = (change: Partial<World> = {}): World => ({
-  runs: [run(1)], workers: [], tasks: {}, questions: {}, agents: [agent('boss')], latest: {}, waits: [], fail: {},
+  runs: [run(1)], workers: [], tasks: {}, questions: {}, agents: [agent('boss')], latest: {}, creators: {}, waits: [], fail: {},
   places: [place(HERE), place(CHILD, HERE), place(AWAY)], ...change,
 })
 
@@ -79,7 +81,7 @@ export function orca(now: World) {
         const row = now.workers.find((one) => one.taskId === id('--task'))
         const latest = now.latest[n] ?? { dispatch: Number(row?.dispatchId.split('_')[1] ?? n) }
         return { dispatch: { id: `ctx_${hex(latest.dispatch)}`, task_id: id('--task'), run_id: row?.runId ?? 'run_' + hex(1),
-          status: latest.status ?? 'dispatched', creator_orca_session_id: 'boss', dispatched_at: '2027-01-01 03:10:00' } }
+          status: latest.status ?? 'dispatched', creator_orca_session_id: n in now.creators ? now.creators[n] : 'boss', dispatched_at: '2027-01-01 03:10:00' } }
       }
       case 'orchestration worker-show': return { dispatch: { dispatchedAt: '2027-01-01 03:10:00' },
         observation: { agentWait: now.waits.includes(number('--dispatch')) ? { reason: 'SECRET-PROMPT' } : null } }

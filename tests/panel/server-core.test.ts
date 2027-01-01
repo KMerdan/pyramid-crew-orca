@@ -78,3 +78,21 @@ test('a broken or planted Python is named as such', async () => {
   assert.deepEqual(await reader(join(project, 'python3'))(project, 3), missing)
   assert.deepEqual(await reader('python3')(join(base, 'gone'), 3), { state: 'unreadable', problem: 'core-unreadable' })
 })
+
+test('without a setting, known places are tried when PATH has no usable python3', async () => {
+  const old = await folder('old-path'), none = await folder('no-path')
+  const tries = join(base, 'tries')
+  await writeFile(join(old, 'python3'), `#!/bin/sh\necho old >> ${tries}\necho '{"state":"unreadable","problem":"python-missing"}'\n`)
+  await chmod(join(old, 'python3'), 0o755)
+  const good = await python('good', `echo good >> ${tries}; echo '{"state":"none"}'`)
+  const missing = { state: 'unreadable', problem: 'python-missing' }
+  const from = (PATH: string, pythons: string[], pythonPath = '') => createCoreReader({
+    pluginDir: base, home: base, env: { PATH }, pythons, settings: async () => ({ coreRuntime: join(base, 'pin'), pythonPath }),
+  })
+  const read = from(old, [join(base, 'absent'), good])
+  assert.deepEqual([await read(project, 3), await read(project, 3)], [{ state: 'none' }, { state: 'none' }])
+  assert.deepEqual((await readFile(tries, 'utf8')).split('\n').filter(Boolean), ['old', 'good', 'good'], 'the one that worked is kept')
+  assert.deepEqual(await from(none, [good])(project, 3), { state: 'none' })
+  assert.deepEqual(await from(none, [join(base, 'absent')])(project, 3), missing)
+  assert.deepEqual(await from(old, [good], join(old, 'python3'))(project, 3), missing, 'a setting never falls back')
+})

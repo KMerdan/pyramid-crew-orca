@@ -82,7 +82,7 @@ export function createCoreReader({ pluginDir, home, env, settings, pythons = [
       const read = async () => {
         if (pythonPath) return run(pythonPath, root, runtime.path, slots)
         let reading = await run(found, root, runtime.path, slots)
-        for (const python of ['python3', ...pythons]) {
+        for (const python of ['python3', ...pythons].filter((one) => one !== found)) {
           if (reading.state !== 'unreadable' || reading.problem !== 'python-missing') break
           reading = await run(found = python, root, runtime.path, slots)
         }
