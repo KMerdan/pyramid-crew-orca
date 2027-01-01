@@ -75,7 +75,7 @@ function person(board: Board, member: Member, view: TeamView, stalled = false) {
     <span class="who"><b><bdi>${who(member)}</bdi></b>${member.seat && who(member) !== seatName(member.seat) ? html`<small>${seatName(member.seat)}</small>` : ''}</span>
     ${member.opens ? html`<span class="go">${glyph('show')}</span>` : ''}
     <span class="what"><bdi>${title ?? (member.seat === 'coordinator' ? t('チーム全体の進行', 'Runs the team') : t('担当タスク不明', 'Task unknown'))}</bdi></span>
-    <span class="how">${resting ? chip('member', 'resting', 'clock', memberState(member)) : chip('member', member.state, memberIcons[member.state], memberState(member, stalled))}${time || !resting ? html`<small>${time ?? t('経過時間不明', 'Time unknown')}</small>` : ''}<small><bdi>${member.agent ? `${agentName(member.agent)} · ` : ''}${model}</bdi></small></span>
+    <span class="how">${resting ? chip('member', 'resting', 'clock', memberState(member)) : chip('member', member.state, memberIcons[member.state], memberState(member, stalled))}${time || member.seat !== 'coordinator' ? html`<small>${time ?? t('経過時間不明', 'Time unknown')}</small>` : ''}<small><bdi>${member.agent ? `${agentName(member.agent)} · ` : ''}${model}</bdi></small></span>
     ${member.opens ? html`<span class="sr">${openLabel(member)}</span>` : ''}`
   return html`<li data-member="${member.key}" data-state="${member.state}">${member.opens
     ? button('open', body, { arg: member.key, style: 'member' })
