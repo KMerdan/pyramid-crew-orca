@@ -68,6 +68,9 @@ function plan(proposal: Proposal, sections: Sections) {
       html`<pre tabindex="0" role="region" aria-label="${t('進行役に送る指示の全文', 'Exact instructions for the coordinator')}"><bdi>${proposal.prompt}</bdi></pre>`)}</div>`
 }
 
+/** Claude Agent Teams is Claude Code too, so it can use models recorded for Claude. */
+const hostOf = (agent: string | null) => agent === 'claude-agent-teams' ? 'claude' : agent
+
 function coordinator(start: Start, { host }: Proposal) {
   if (start.agents === 'loading') return html`<p class="copy">${t('使えるエージェントを確認しています…', 'Looking for available agents…')}</p>`
   if (start.agents === 'failed' || !start.agents.length) return notice('warn',
@@ -79,7 +82,7 @@ function coordinator(start: Start, { host }: Proposal) {
     <label>${t('エージェント', 'Agent')}<select data-field="agent" data-focus="field:agent">${start.agents.map((agent) => html`<option value="${agent.id}" ${agent.id === start.agent ? svg('selected') : ''}>${agent.name}</option>`)}</select></label>
     ${models.length ? html`<label>${t('モデル（任意）', 'Model (optional)')}<select data-field="model" data-focus="field:model"><option value="">${t('エージェントの設定に従う', 'Use the agent’s own setting')}</option>${models.map((model) => html`<option value="${model.id}" ${model.id === start.model ? svg('selected') : ''}>${model.name}</option>`)}</select></label>` : ''}
   </div>
-  ${host && start.agent !== host ? html`<p class="caution" role="note">${glyph('info')}<span>${t(`計画で決めたモデルは ${agentName(host)} 用のため、このエージェントでは使えません。どのモデルを使うか、始めたあとに進行役が質問します。`, `The models chosen for this plan belong to ${agentName(host)}, so this agent cannot use them. The coordinator will ask you which models to use.`)}</span></p>` : ''}`
+  ${host && hostOf(start.agent) !== host ? html`<p class="caution" role="note">${glyph('info')}<span>${t(`計画で決めたモデルは ${agentName(host)} 用のため、このエージェントでは使えません。どのモデルを使うか、始めたあとに進行役が質問します。`, `The models chosen for this plan belong to ${agentName(host)}, so this agent cannot use them. The coordinator will ask you which models to use.`)}</span></p>` : ''}`
 }
 
 const uncertain = () => notice('warn',

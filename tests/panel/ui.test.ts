@@ -8,7 +8,7 @@ import { teamView } from '../../panel/ui/team.ts'
 import { startView } from '../../panel/ui/start.ts'
 import { createStarter } from '../../panel/start/index.ts'
 import type { CoreFacts } from '../../panel/facts.ts'
-import type { NextStep, Problem, RefusalCode, TaskRow } from '../../panel/protocol.ts'
+import type { NextStep, Problem, Proposal, RefusalCode, TaskRow } from '../../panel/protocol.ts'
 
 const draw = (scene: string) => teamView(scenes[scene](), { sections: new Map(), now: Date.now(), dismiss: null }).value
 
@@ -134,4 +134,16 @@ test('real proposals of the starter are drawn completely', async () => {
     assert.doesNotMatch(before + after, /undefined|null|NaN|<b><\/b>|<bdi><\/bdi>|\/skill|\/work/)
     assert.ok(proposal.status === 'proposal' && before.split('class="bot').length - 1 === proposal.seats.length)
   }
+})
+
+test('warns only about an agent that cannot use the recorded models', () => {
+  const proposal: Proposal = {
+    status: 'proposal', id: 'p', kind: 'build', nodes: [{ id: 'T01', title: 'Work', kind: 'implementation' }],
+    joinGate: null, slots: 3, seats: [{ seat: 'coordinator', stage: 'execute', nodeId: 'T01', model: 'sonnet', starts: 'now' }],
+    host: 'claude', warnings: [], prompt: 'text',
+  }
+  const warned = (agent: string) => startView({
+    slots: 3, proposal, agents: [{ id: agent, name: agent, isDefault: true, models: [] }], agent, picked: true, model: null, launch: 'idle',
+  }, new Map(), () => null).value.includes('class="caution"')
+  assert.deepEqual(['claude', 'claude-agent-teams', 'codex'].map(warned), [false, false, true])
 })

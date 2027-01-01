@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "node --experimental-strip-types --test tests/panel/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/panel/*.test.ts tests/panel/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
