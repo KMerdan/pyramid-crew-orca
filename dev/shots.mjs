@@ -19,6 +19,10 @@ async function shot(name, { scene = name, width = 320, theme = 'dark', lang = 'j
 
 const press = (act) => (page) => page.locator(`[data-act="${act}"]`).first().click()
 const openStart = async (page) => { await press('start')(page); await page.locator('.launch').waitFor() }
+const startCheck = async (page) => {
+  await page.evaluate(async () => { const { checkProposal } = await import('/dev/sample.ts'); sim.answers['crew.proposal'] = checkProposal })
+  await openStart(page)
+}
 const launchAs = (answer) => async (page) => {
   await openStart(page)
   await page.evaluate(answer)
@@ -34,7 +38,11 @@ await Promise.all([
     await page.locator('.member').nth(1).click()
     await page.locator('.guide').waitFor()
   } }),
-  shot('stalled'), shot('never-started', { theme: 'light', lang: 'en' }), shot('never-started', { width: 280, act: press('dismiss-ask') }),
+  shot('stalled'), shot('stalled', { theme: 'light', lang: 'en', act: press('dismiss-ask') }), shot('stalled-elsewhere', { lang: 'en' }), shot('stalled-elsewhere', { width: 280, theme: 'light' }),
+  shot('check'), shot('check-outcome', { theme: 'light', lang: 'en' }), shot('taken', { theme: 'light' }), shot('taken', { lang: 'en' }),
+  shot('archived'), shot('archived', { theme: 'light', lang: 'en' }), shot('working', { width: 240, lang: 'ja' }), shot('unreachable', { width: 240, theme: 'light', lang: 'en' }),
+  shot('start-check', { scene: 'check', act: startCheck }), shot('start-check', { scene: 'check', theme: 'light', lang: 'en', act: startCheck }),
+  shot('never-started', { theme: 'light', lang: 'en' }), shot('never-started', { width: 280, act: press('dismiss-ask') }),
   shot('ready', { width: 420 }),
   shot('partial'), shot('unreachable', { theme: 'light' }), shot('unreadable-with-team'), shot('complete', { theme: 'light' }), shot('old'),
   shot('no-plan'), shot('no-workspace', { theme: 'light' }), shot('missing'), shot('unreadable', { lang: 'en' }), shot('hostile', { width: 280 }),

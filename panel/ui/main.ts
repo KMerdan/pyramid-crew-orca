@@ -170,7 +170,7 @@ function accept(next: Board) {
     leaveStart()
     if (!live(next).length) message = { tone: 'warn', text: t('頼んだチームはまだ見つかりません。このワークスペースに進行役のチャットがないか確かめてください。', 'The team you started has not appeared. Check this workspace for a coordinator chat.') }
   }
-  if (dismiss && !next.runs.some((run) => run.id === dismiss!.id && run.dismissable)) dismiss = null
+  if (dismiss && !next.runs.some((run) => run.launchId === dismiss!.id && run.dismissable)) dismiss = null
   const sentence = next.workspace && next.project.state === 'ready' ? nextSentence(next) : ''
   if (sentence && announced && sentence !== announced) el('announce').textContent = sentence
   announced = sentence
@@ -341,8 +341,8 @@ async function settle(id: string) {
   message = dismissed === null
     ? { tone: 'warn', text: t('記録を消せたか確認できませんでした。最新の状態を確かめてください。', 'It is not known whether the entry was cleared. Check the latest state.') }
     : dismissed
-      ? { tone: 'info', text: t('記録を消しました。新しいチームを始められます。', 'The entry is cleared. You can start a new team.') }
-      : { tone: 'info', text: t('チームが見つかったため、記録は残しました。最新の状態を表示します。', 'The team has appeared after all, so nothing was cleared. Showing the latest state.') }
+      ? { tone: 'info', text: t('チームの記録を消しました。', 'The team is cleared.') }
+      : { tone: 'info', text: t('チームが動いている可能性があるため、記録は残しました。最新の状態を表示します。', 'The team may still be running, so nothing was cleared. Showing the latest state.') }
   render()
   void refresh()
 }

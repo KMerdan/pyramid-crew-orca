@@ -129,8 +129,8 @@ const refusals: Record<RefusalCode, [Pair, Pair]> = {
     ['いま着手できるタスクがありません', 'No task is ready to start'],
     ['検証待ちや止まっているタスクを先に片付けると、次のタスクに着手できます。チームの画面で確認してください。', 'Clear the tasks that are blocked or waiting for a check first. You can see them on the team screen.']],
   'work-in-progress': [
-    ['途中の作業が残っています', 'Some work is unfinished'],
-    ['担当が決まったままのタスクや、一時停止中のタスクがあります。前に作業していたチャットに戻り、続けるか手放すかを決めてください。', 'Some tasks are still taken or paused. Go back to the chat that worked on them and decide whether to continue or release them.']],
+    ['すでに担当がいるか、一時停止中のタスクがあります', 'Some tasks are taken or paused'],
+    ['別のチャットが作業中かもしれません。Orca でそのチャットを確かめ、終わるのを待つか、続けるか手放すかを決めてください。', 'Another chat may be working on them now. Find it in Orca, then wait for it, or decide whether to continue or release the work.']],
   'team-running': [
     ['動いているチームがあるかもしれません', 'A team may already be running'],
     ['すでにチームが動いているか、動いていないことを確認できませんでした。同じ作業が重ならないよう、新しいチームは始めていません。チームの画面で確認してください。', 'A team is running, or it was not possible to rule that out. Nothing new was started, so work is not done twice. Check the team screen.']],

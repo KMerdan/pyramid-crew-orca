@@ -36,6 +36,7 @@ export const run = (more: Partial<TeamRun> = {}): TeamRun => ({
   ],
   questions: [],
   createdAt: ago(47),
+  launchId: 'launch-1',
   dismissable: false,
   ...more,
 })
@@ -50,7 +51,7 @@ const board = (more: Partial<Board> = {}): Board => ({
   },
   runs: [run()],
   unlinkedRuns: 0,
-  next: { code: 'wait-for-team', owner: 'none', member: null, nodes: ['T-04', 'T-05'] },
+  next: { code: 'wait-for-team', owner: 'member', member: 'd-1', nodes: ['T-04'] },
   problems: [],
   observedAt: Date.now(),
   ...more,
@@ -60,12 +61,20 @@ const emptyProject: Board['project'] = { state: 'none', title: null, goal: null,
 const settledRun = run({
   id: 'run-0', state: 'settled', objective: '取り込み画面の下書きを作り、列名の読み取りを確かめる', createdAt: ago(3 * 1440),
   members: [member('d-0', 'リク', { state: 'reported', opens: null })],
-  coordinator: { ...coordinator, key: 'launch-0', opens: null, state: 'reported' },
+  coordinator: { ...coordinator, key: 'launch-0', opens: null, state: 'reported' }, launchId: 'launch-0',
+})
+const idled = member('d-2', 'ソラ', { nodeId: 'T-05', state: 'idle', since: ago(9), opens: 'workspace', chat: 'エラー一覧の実装' })
+const stalled = (more: Partial<TeamRun>) => board({
+  runs: [run({ state: 'stalled', coordinator: { ...coordinator, state: 'idle', since: null }, members: [idled], ...more })],
+  next: { code: 'reconcile', owner: 'you', member: 'd-2', nodes: ['T-05'] },
 })
 const idle = tasks.map((t): TaskRow => (t.state === 'working' ? { ...t, state: 'ready', claimed: false } : t))
 
 export const hostile = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>"\'&'
 const evil = `${hostile}${'長い文字列'.repeat(8)}${'x'.repeat(90)}`
+
+/** What the worker says when nobody can tell. */
+const unclear: Board['next'] = { code: 'unknown', owner: 'none', member: null, nodes: [] }
 
 export const scenes: Record<string, () => Board> = {
   working: () => board(),
@@ -90,16 +99,11 @@ export const scenes: Record<string, () => Board> = {
     })],
     next: { code: 'wait-for-team', owner: 'member', member: 'd-1', nodes: ['T-04'] },
   }),
-  stalled: () => board({
-    runs: [run({
-      state: 'stalled', coordinator: { ...coordinator, state: 'idle', since: null },
-      members: [member('d-2', 'ソラ', { nodeId: 'T-05', state: 'idle', since: ago(9), opens: 'workspace', chat: 'エラー一覧の実装' })],
-    })],
-    next: { code: 'reconcile', owner: 'you', member: 'd-2', nodes: ['T-05'] },
-  }),
+  stalled: () => stalled({ dismissable: true }),
+  'stalled-elsewhere': () => stalled({ link: 'workers', launchId: null }),
   'never-started': () => board({
     runs: [run({
-      id: 'abcdefabcdef', state: 'stalled', objective: '', members: [], dismissable: true,
+      id: 'abcdefabcdef', launchId: 'abcdefabcdef', state: 'stalled', objective: '', members: [], dismissable: true,
       coordinator: { ...coordinator, key: 'abcdefabcdef', state: 'idle', since: null },
     })],
     project: { ...board().project, tasks: idle },
@@ -121,9 +125,23 @@ export const scenes: Record<string, () => Board> = {
     next: { code: 'start-team', owner: 'you', member: null, nodes: ['T-04', 'T-05'] },
   }),
   uncertain: () => board({
-    runs: [run({ id: 'abcdefabcdef', state: 'unknown', objective: '', members: [], dismissable: true, coordinator: { ...coordinator, state: 'unknown', key: 'abcdefabcdef' } })],
+    runs: [run({ id: 'abcdefabcdef', launchId: 'abcdefabcdef', state: 'unknown', objective: '', members: [], dismissable: true, coordinator: { ...coordinator, state: 'unknown', key: 'abcdefabcdef' } })],
     project: { ...board().project, tasks: idle },
-    next: { code: 'unknown', owner: 'you', member: null, nodes: [] },
+    next: unclear,
+  }),
+  // The gate is no finished build, and the outcome after it is not among the tasks at all.
+  check: () => board({
+    runs: [settledRun], project: { ...board().project, tasks: idle.map((t) => (t.gate ? { ...t, state: 'ready' } : t)) },
+    next: { code: 'run-check', owner: 'you', member: null, nodes: ['T-06'] },
+  }),
+  'check-outcome': () => board({
+    runs: [settledRun], project: { ...board().project, progress: { implemented: 7, executable: 7, verified: 7, primary: 9 }, tasks: tasks.map((t) => ({ ...t, state: 'verified', claimed: false })) },
+    next: { code: 'run-check', owner: 'you', member: null, nodes: ['OUT-1'] },
+  }),
+  taken: () => board({ runs: [], next: { code: 'reconcile', owner: 'you', member: null, nodes: ['T-04', 'T-05'] } }),
+  archived: () => board({
+    runs: [settledRun], project: { ...board().project, lifecycle: 'archived', tasks: idle },
+    next: { code: 'plan-ended', owner: 'none', member: null, nodes: [] },
   }),
   complete: () => board({
     runs: [settledRun],
@@ -133,15 +151,15 @@ export const scenes: Record<string, () => Board> = {
   partial: () => board({
     project: { ...board().project, progress: null, models: null }, problems: ['orca-partial', 'models-unknown'], unlinkedRuns: 2,
     runs: [run({ state: 'unknown', coordinator: null, members: [member('d-9', '', { seat: null, state: 'unknown', agent: null, model: null, since: null, opens: null })] })],
-    next: { code: 'unknown', owner: 'coordinator', member: null, nodes: [] },
+    next: unclear,
   }),
-  unreachable: () => board({ runs: [], unlinkedRuns: null, problems: ['orca-unreachable'], next: { code: 'unknown', owner: 'you', member: null, nodes: [] } }),
-  'no-workspace': () => board({ workspace: null, project: emptyProject, runs: [], next: { code: 'unknown', owner: 'none', member: null, nodes: [] } }),
-  remote: () => board({ project: emptyProject, runs: [], problems: ['remote-workspace'] }),
+  unreachable: () => board({ runs: [], unlinkedRuns: null, problems: ['orca-unreachable'], next: unclear }),
+  'no-workspace': () => board({ workspace: null, project: emptyProject, runs: [], next: unclear }),
+  remote: () => board({ project: emptyProject, runs: [], next: unclear, problems: ['remote-workspace'] }),
   'no-plan': () => board({ project: emptyProject, runs: [], next: { code: 'no-plan', owner: 'you', member: null, nodes: [] } }),
-  unreadable: () => board({ project: { ...emptyProject, state: 'unreadable' }, runs: [], problems: ['core-unreadable'] }),
+  unreadable: () => board({ project: { ...emptyProject, state: 'unreadable' }, runs: [], next: unclear, problems: ['core-unreadable'] }),
   'unreadable-with-team': () => board({ project: { ...emptyProject, state: 'unreadable' }, problems: ['core-unreadable'] }),
-  missing: () => board({ project: { ...emptyProject, state: 'unreadable' }, runs: [], problems: ['core-missing'] }),
+  missing: () => board({ project: { ...emptyProject, state: 'unreadable' }, runs: [], next: unclear, problems: ['core-missing'] }),
   old: () => board({ observedAt: ago(6) }),
   hostile: () => board({
     workspace: { id: 'ws-a', name: evil, branch: evil },
@@ -181,6 +199,17 @@ export const proposal = (slots: number): Proposal => ({
   ],
   warnings: ['models-unknown', ...(slots > 2 ? ['needs-isolation' as const] : ['serial-only' as const]), ...(slots > 3 ? ['fewer-seats-than-asked' as const] : [])],
   prompt,
+})
+
+/** Two seats for a check: the second checker takes over the seat of the first. Nothing is built. */
+export const checkProposal = (): Proposal => ({
+  ...proposal(2), id: 'proposal-check', kind: 'verify', nodes: [{ id: 'T-06', title: '100件の取り込みを通しで確かめる', kind: 'audit' }], joinGate: null,
+  seats: [
+    { seat: 'coordinator', stage: 'check', nodeId: 'T-06', model: 'opus', starts: 'now' },
+    { seat: 'behavior', stage: 'check', nodeId: 'T-06', model: 'opus', starts: 'now' },
+    { seat: 'integration', stage: 'check', nodeId: 'T-06', model: 'opus', starts: 'after-build' },
+  ],
+  warnings: [],
 })
 
 export const hostileProposal = (): Proposal => ({
