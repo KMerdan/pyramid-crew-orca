@@ -87,6 +87,10 @@ export function turn(board: Board): Turn {
   return code === 'unknown' ? 'unclear' : code === 'plan-ended' ? 'ended' : 'none'
 }
 
+/** Running the same check again without a repair only costs another try, so it is not offered first. */
+const failedCheck = ({ next, project }: Board) => next.code === 'run-check'
+  && project.tasks.some((row) => row.id === next.nodes[0] && row.gate && row.state === 'needs-rework')
+
 export function nextSentence(board: Board): string {
   const running = live(board)
   if (allLost(board)) return t('前に頼んだチームが動いているか確かめてください。', 'Check whether the team you started is running.')
@@ -97,6 +101,7 @@ export function nextSentence(board: Board): string {
   const task = subject(board, nodes)
   const you = owner === 'you'
   const named = board.project.tasks.filter((row) => nodes.includes(row.id))
+  const stuck = named.length > 0 && named.every((row) => row.state === 'blocked')
   const left = named.length > 0 && named.every((row) => row.state === 'paused' && !row.claimed)
   const sentences: Record<NextStep['code'], () => string> = {
     'answer-question': () => member && !asked
@@ -118,9 +123,13 @@ export function nextSentence(board: Board): string {
       ? t('チームが止まっています。Orca でチームのチャットを読んで、どう進めるか決めてください。', 'The team has stopped. Read its chats in Orca and decide how to go on.')
       : left
       ? t(`${task}は一時停止中です。続けるか手放すかを決めてください。`, `${task} is paused. Decide whether to continue or release it.`)
+      : stuck
+      ? t(`${task}が止まっています。担当しているチャットで原因を確かめてください。`, `${task} is stuck. Look in the chat that has it for the reason.`)
       // An ordinary chat can hold a task too, and it may be busy right now.
       : t(`${task ?? '一部のタスク'}には担当がいます。作業中かもしれないので、Orca でチャットを確かめてください。`, `Someone already has ${task ?? 'a task'}. A chat may be working on it now, so check your chats in Orca.`),
-    'run-check': () => task
+    'run-check': () => failedCheck(board)
+      ? t(`${task}は前回の検証に合格しませんでした。原因を直してから、もう一度検証してください。`, `${task} did not pass its last check. Fix the cause before it is checked again.`)
+      : task
       ? t(`${task}を検証できます。`, `${task} is ready for its check.`)
       : t('次の検証を始められます。', 'The next check is ready.'),
     'start-team': () => task
@@ -163,6 +172,7 @@ export type Action = { act: 'start' } | { act: 'refresh' } | { act: 'open'; key:
 export function nextAction(board: Board): Action {
   const { code, member: key } = board.next
   if (code === 'complete' || code === 'plan-ended' || code === 'no-plan') return null
+  if (failedCheck(board)) return null
   if ((code === 'start-team' || code === 'run-check') && canStart(board)) return { act: 'start' }
   const asked = code === 'answer-question' ? firstQuestion(board) : undefined
   if (asked) {

@@ -184,9 +184,9 @@ function teamOf(run: RunRow, { link, launch }: Link, orca: OrcaReading, detail: 
     : launch?.status === 'dismissed' && orca.agents ? 'settled'
     : is('unknown') || lead === 'unknown' ? 'unknown'
     : launch ? (coordinator.state === 'lost' || planDone(launch, facts) ? 'settled' : 'stalled')
-    : is('idle') ? 'stalled' : 'settled'
+    : is('idle') && coordinator.state !== 'lost' ? 'stalled' : 'settled'
   // An earlier team asks for nothing. What it left behind shows in Core.
-  const opened = (...states: Member['state'][]) => launch && state === 'settled' ? []
+  const opened = (...states: Member['state'][]) => state === 'settled' && (launch || coordinator.state === 'lost') ? []
     : members.filter((member) => states.includes(member.state) && open(member)).map((member) => turn(member.key, member.since))
   return {
     id: run.id, objective: text(run.objective), link, state, coordinator, members,
@@ -213,7 +213,7 @@ function launchOnly(launch: LaunchRecord, orca: OrcaReading, started: ReadonlySe
   return {
     id: launch.id, objective: '', link: 'launched', state, coordinator, members: [], questions: [], createdAt: launch.at, launchId: launch.id,
     // If Orca could not be read, the team may well be there. Without a session nobody but the owner can look.
-    dismissable: !!orca.runs && !!orca.workers && !pending && lead !== 'working' && state !== 'settled'
+    dismissable: !!orca.runs && !!orca.workers && !pending && launch.status !== 'dismissed' && lead !== 'working' && state !== 'settled'
       && (uncertain || state === 'stalled' || (!!orca.agents && (lead === 'lost' || !launch.sessionId))),
     questionsRead: true, prompts: lead === 'waiting' ? [launch.id] : [], asked: [], broken: [], reported: [],
     places: new Map(place ? [[launch.id, place]] : []),
@@ -232,8 +232,10 @@ export function teamsOf(workspace: LocalWorkspace, orca: OrcaReading, launches: 
   })
   const appeared = new Set([...orca.links.values()].map((link) => link.launch?.id))
   const waiting = launches.filter((launch) => launch.workspaceId === workspace.id && !appeared.has(launch.id)
-    && launch.status !== 'failed' && launch.status !== 'dismissed')
-  return [...teams, ...waiting.map((launch) => launchOnly(launch, orca, started, facts, now, text))]
+    && launch.status !== 'failed')
+  return [...teams, ...waiting.map((launch) => launchOnly(launch, orca, started, facts, now, text))
+    // The owner cleared it, yet its chat goes on.
+    .filter((team) => launches.find((one) => one.id === team.id)?.status !== 'dismissed' || ['working', 'waiting'].includes(team.coordinator!.state))]
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
 }
 

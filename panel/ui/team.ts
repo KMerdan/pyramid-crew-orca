@@ -118,7 +118,7 @@ function ending(run: TeamRun, view: TeamView) {
   if (run.dismissable) return html`<div class="pad">${settle(run.launchId!, view, t('このチームは終わりにする', 'This team is over'),
     t('終わりにしても、開いているチャットは止まりません。あとでそのチャットを続けると、同じ作業が二重に進むことがあります。', 'Clearing the team does not stop its chats. If one of them goes on later, the same work could be done twice.'),
     t('チームの記録を消す', 'Clear this team'))}</div>`
-  return run.state === 'stalled'
+  return run.state === 'stalled' || (run.state === 'unknown' && run.link === 'workers')
     ? html`<p class="mini pad">${t('ここから始めたチームではありません。終わりにするには、Orca で進行役のチャットを閉じてください。', 'This team was not started here. To end it, close its coordinator’s chat in Orca.')}</p>`
     : ''
 }

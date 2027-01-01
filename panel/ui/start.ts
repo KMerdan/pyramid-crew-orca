@@ -94,9 +94,10 @@ const uncertain = () => notice('warn',
 function consent({ kind }: Proposal, workspace: string) {
   const place = html`<b><bdi>${workspace}</bdi></b>`
   return html`<p class="consent">${kind === 'verify'
-    ? t(html`始めると、チームが${place}の成果を検証し、判定を計画に記録します。`, html`Starting lets the team check the work in ${place} and record the verdict in the plan.`)
+    ? t(html`始めると、チームが${place}で検証を行い、その作業と判定を計画に記録します。`, html`Starting lets the team run this check in ${place} and record the work and the verdict in the plan.`)
     : t(html`始めると、チームが${place}のファイルを変更し、計画を更新します。`, html`Starting lets the team change files in ${place} and update the plan.`)}
-    ${t('プッシュ、マージ、モデルの変更、計画の完了は、先にあなたへ確認するよう指示しています。', 'It is told to ask you before it pushes, merges, changes models or closes the plan.')}</p>`
+    ${t('ここがコピーではなく、元のプロジェクトであることも確認したものとします。', 'It also confirms that this is the original project folder and not a copy.')}
+    ${t('プッシュ、マージ、モデルの変更、計画の完了は、先にあなたへ確認するよう指示しています。', 'The team is told to ask you before it pushes, merges, changes models or closes the plan.')}</p>`
 }
 
 export function startView(start: Start, sections: Sections, titleOf: TitleOf, workspace: string): Markup {

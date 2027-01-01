@@ -238,8 +238,8 @@ test('the button stands under what the brief calls approved by the owner', () =>
     setLanguage(language)
     return startView({ slots: 2, proposal: { ...proposal(3), kind }, agents: [], agent: null, picked: false, model: null, launch: 'idle' }, new Map(), () => null, 'CSV <x>').value
   }
-  assert.match(page('build', 'en'), /change files in <b><bdi>CSV &lt;x&gt;<\/bdi><\/b> and update the plan[\s\S]*ask you before it pushes, merges[\s\S]*data-act="launch"/)
-  assert.match(page('verify', 'ja'), /成果を検証し、判定を計画に記録します[\s\S]*data-act="launch"/)
+  assert.match(page('build', 'en'), /change files in <b><bdi>CSV &lt;x&gt;<\/bdi><\/b> and update the plan[\s\S]*original project folder and not a copy[\s\S]*ask you before it pushes, merges[\s\S]*data-act="launch"/)
+  assert.match(page('verify', 'ja'), /検証を行い、その作業と判定を計画に記録します。[\s\S]*元のプロジェクトであることも確認[\s\S]*data-act="launch"/)
   assert.doesNotMatch(page('verify', 'en'), /change files/)
   setLanguage('ja')
 })
@@ -258,4 +258,24 @@ test('a coordinator at a prompt comes before the question of a worker', () => {
   assert.match(nextSentence(board), /^ミナトの質問に答えてください/)
   board.next.member = null
   assert.match(nextSentence(board), /^ミナトの質問に答えてください/)
+})
+
+test('a check that failed is not offered again as if it were new', () => {
+  const board = scenes.ready()
+  const gate = board.project.tasks.find((row) => row.gate)!
+  board.next = { code: 'run-check', owner: 'you', member: null, nodes: [gate.id] }
+  const state = (value: TaskRow['state']) => { board.project.tasks = board.project.tasks.map((row) => row.id === gate.id ? { ...row, state: value } : row) }
+  state('ready')
+  assert.match(nextSentence(board), /検証できます/)
+  assert.deepEqual(nextAction(board), { act: 'start' })
+  state('needs-rework')
+  assert.match(nextSentence(board), /合格しませんでした/)
+  assert.equal(nextAction(board), null)
+})
+
+test('a blocked task that a chat holds is called stuck', () => {
+  const board = scenes.ready()
+  const blocked = board.project.tasks.find((row) => row.state === 'blocked')!
+  board.next = { code: 'reconcile', owner: 'you', member: null, nodes: [blocked.id] }
+  assert.match(nextSentence(board), /止まっています。担当しているチャット/)
 })

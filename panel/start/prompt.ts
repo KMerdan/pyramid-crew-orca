@@ -34,6 +34,7 @@ export function writePrompt(
   const many = nodes.length > 1
   const check = kind === 'verify'
   const isolate = plan.warnings.includes('needs-isolation')
+  const unchosen = seats.some(seat => !seat.model)
   const row = facts.tasks.find(task => task.id === own.id)
   // Core takes a gate like a task before its audit. Built work, an outcome and the intent are only audited.
   const gateRun = check && !!row?.gate && row.state !== 'awaiting-check'
@@ -46,8 +47,7 @@ export function writePrompt(
 
   const seatLine = (seat: Seat) => {
     const about = seat.nodeId ? quote(seat.nodeId) : 'the combined result'
-    const model = seat.model ? quote(seat.model) : 'unknown, ask the owner before routed work'
-    return `- ${seat.seat} on ${about}: ${duty[seat.seat]}. Stage ${seat.stage ?? 'unknown'}, recorded model ${model}.${seat.seat === 'coordinator' ? '' : ` Tag: ${seatTag(seat.seat, seat.nodeId)}`}`
+    return `- ${seat.seat} on ${about}: ${duty[seat.seat]}. Stage ${seat.stage ?? 'unknown'}, ${seat.model ? `recorded model ${quote(seat.model)}` : 'no recorded model'}.${seat.seat === 'coordinator' ? '' : ` Tag: ${seatTag(seat.seat, seat.nodeId)}`}`
   }
   const now = seats.filter(seat => seat.starts === 'now').map(seatLine)
   const later = seats.filter(seat => seat.starts === 'after-build').map(seatLine)
@@ -64,17 +64,18 @@ export function writePrompt(
 
   const steps = [
     `Run the guarded intake above before any other Pyramid command. Continue only if \`head_present\` is true and ${expected}. \`continuity\` is \`not_compared\` and \`requires_original_root\` is set because this team has no earlier identity record. The owner's approval of ROOT above answers that. If anything shows that ROOT is a copy, stop.`,
-    ...(isolate ? [`Every writer needs its own worktree, you included. Create yours with \`orca worktree create --environment local --parent-worktree active --base-branch BASE --name NAME --json\`, where BASE is the commit ROOT stands on. Each builder gets a new one from \`--worktree new-child\` with the same base. Then repeat the intake with \`--isolated-writers ${nodes.length}\`. Now \`handoff.action\` must be \`parallel\` for the chosen tasks. If separate worktrees are impossible here, skip this step and do the tasks one after another in the order above.`] : []),
-    `Read the live guards with Core's own CLI in RUNTIME, as the skill's references/dispatch.md and verification.md say. ${
+    ...(isolate ? [`Every writer needs its own worktree, you included. Create yours with \`orca worktree create --environment local --parent-worktree active --base-branch BASE --name NAME --json\`, where BASE is the commit ROOT stands on. Each builder gets a new one from \`--worktree new-child\` with the same base. If ROOT has uncommitted changes that these tasks build on, new worktrees miss them: ask the owner whether to commit them first, else work one after another in ROOT. Then repeat the intake with \`--isolated-writers ${nodes.length}\`, which counts the worktrees planned for all writers. Now \`handoff.action\` must be \`parallel\` for the chosen tasks. If separate worktrees are impossible here, skip this step and do the tasks one after another in the order above.`] : []),
+    `Read the live guards with Core's own CLI, \`python3 -B "$RUNTIME/scripts/pyramid.py" inspect --project "$ROOT"\`, as the skill's references/dispatch.md and verification.md say. Use one actor name in every command that asks for it, such as \`crew-coordinator\`. ${
       auditOnly ? `Audit readiness of ${quote(own.id)} names its blockers and its audit guard.`
         : many ? `The first group of \`inspect --parallel-ready --max-agents ${slots}\` must still be the chosen tasks.`
           : `\`inspect --ready\` must still list ${quote(own.id)}.`}`,
+    ...(unchosen ? ['Some seats have no recorded model. Ask the owner now, once, which model each of them should use, and offer the default of your own agent first. End your turn and wait for the answer.'] : []),
     auditOnly
       ? `Claim nothing. ${row ? 'This work is built and waits for its check.' : 'This is an audit, not a task.'}`
-      : `Claim ${many ? 'the tasks one at a time, in the order above, each' : 'it'} with its own fresh \`claim_guard\`. If a claim fails, start nobody.`,
+      : `Claim ${many ? 'the tasks one at a time, in the order above, each' : 'it'} with \`take\` and its own fresh \`claim_guard\`. Where the listing no longer shows one${many ? ', as after the first claim' : ''}, use \`mutation_guards.task\` from \`inspect --node ID\`. If a claim fails, start nobody.`,
     'Create one Orca Run with `orca orchestration run-create --environment local`. Its objective is one plain sentence on the outcome that ends with this exact tag:\n   '
       + runTag(placeholder),
-    `${check ? 'Freeze one candidate. Then start' : 'Start'} ${now.length > 1 ? 'the workers' : 'each worker when its seat is due'} with \`orca orchestration worker-start --environment local\` in that Run, with your own agent ID unless the owner names another. Give each one task, its scope, its proof and the return protocol from references/orca.md. End the first line of its task with the exact tag of its seat, and if you set \`--task-title\`, end that with the same tag. Workers never change Pyramid and start no teams.`,
+    `${check ? 'Freeze one candidate. Then start' : 'Start'} ${now.length > 1 ? 'the workers' : 'each worker when its seat is due'} with \`orca orchestration worker-start --environment local\` in that Run, with your own agent ID unless the owner names another, and the model of its seat in \`--model\`. Give each one task, its scope, its proof and the return protocol from references/orca.md. End the first line of its task with the exact tag of its seat, and if you set \`--task-title\`, end that with the same tag. Workers never change Pyramid and start no teams.`,
     kind === 'build'
       ? `Do your own task${isolate ? ' in your worktree' : ''}. ${many ? 'End your turn when only workers are left to wait for.' : 'End your turn whenever you only wait for a worker.'} Orca wakes you with a question or a report. Do not poll.`
       : `End your turn while they work. Orca wakes you with a question or a report. Do not poll.${check ? '' : ' Then finish your own task with what they found.'}`,
@@ -122,14 +123,14 @@ export function writePrompt(
     ...now,
     ...(later.length ? [kind === 'build' ? 'Start after building, in a freed seat:' : 'Start later, in a freed seat:', ...later] : []),
     `Never exceed ${slots} at once. Helpers and routed calls count too.`,
-    ...(facts.models ? [`The recorded models are the owner's choice for the ${quote(facts.models.host)} host. If you run on another host, ask the owner instead of substituting.`] : []),
+    ...(facts.models ? [`The recorded models are the owner's choice for the ${quote(facts.models.host)} host. If you run on another host, ask the owner before the first claim instead of substituting.`] : []),
     '',
     '## Order of work',
     ...steps.map((step, i) => `${i + 1}. ${step}`),
     '',
     '## If you stop before any worker has started',
     'This covers a failed intake, a plan that differs from this brief and a failed claim. Settle what you opened, then end your turn:',
-    ...(auditOnly ? [] : ['- Release each claim you made and have not worked on, with a fresh guard, as references/dispatch.md says.']),
+    ...(auditOnly ? [] : ['- Release each claim you made and have not worked on, with `update --status release` and a fresh `mutation_guards.task` from `inspect --node ID`.']),
     '- If you already created Orca Tasks, list them with `orca orchestration task-list --environment local --run RUN_ID` and set each one that never started to `orca orchestration task-update --environment local --run RUN_ID --id TASK_ID --status failed --result cancelled`. If a start has an unclear result, leave it and follow references/recovery.md.',
     '- A Run has no command to close it. Leave it and start no second one.',
     '- Tell the owner in plain words why the team did not start, what you settled, what is left (also a worktree you made) and what they can do next. They can declare this team over in the Crew sidebar.',

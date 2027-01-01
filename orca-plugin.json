@@ -97,7 +97,7 @@
         "title": "Python",
         "type": "string",
         "default": "",
-        "description": "Absolute path of Python 3.10 or later. Leave empty to use python3 from PATH."
+        "description": "Absolute path of Python 3.10 or later. Leave empty to find python3 by itself."
       }
     ]
   },

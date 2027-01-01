@@ -173,3 +173,16 @@ test('8: the board cleans with this workspace, its children and the home folder'
     core({ title: 'Plan in /Users/someone/here', goal: `${homedir()}/deep/goal.md`, tasks: [row('TASK-1', 'ready', { title: '/srv/shop/secret.csv' })] }))
   assert.doesNotMatch(text, /work sites|\/Users\/|\/srv\/|deep/)
 })
+
+// From the second check.
+test('a team that was not started here ends with its coordinator chat', async () => {
+  const now = { runs: [run(1)], workers: [worker(1)], tasks: { 1: [task(1)] } }
+  const open = await board({ ...now, agents: [agent('boss', 'done'), agent('session-1', 'done')] })
+  assert.deepEqual([open.run.link, open.run.state, open.run.dismissable], ['workers', 'stalled', false])
+  const closed = await board({ ...now, agents: [agent('session-1', 'done')] })
+  assert.deepEqual([closed.run.state, closed.next[0]], ['settled', 'no-plan'])
+  const working = await board({ ...now, agents: [agent('session-1')] })
+  assert.equal(working.run.state, 'active', 'a member that works keeps it alive')
+  const lost = { ...now, workers: [worker(1, { state: 'stopped' })], agents: [] }
+  assert.deepEqual([(await board(lost)).run.state, (await board(lost)).next[0]], ['settled', 'no-plan'], 'nothing is left to ask for')
+})
