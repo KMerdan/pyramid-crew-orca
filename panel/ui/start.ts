@@ -2,7 +2,7 @@ import type { AgentChoice, Proposal, Refusal, Seat } from '../protocol.ts'
 import { portrait } from './art.ts'
 import { button, glyph, html, section, svg, type Markup, type Sections } from './markup.ts'
 import { notice } from './team.ts'
-import { kindName, refusal, seatName, stageName, t, warning } from './words.ts'
+import { agentName, kindName, refusal, seatName, stageName, t, warning } from './words.ts'
 
 export interface Start {
   slots: number
@@ -10,6 +10,8 @@ export interface Start {
   proposal: Proposal | Refusal | 'loading' | 'failed'
   agents: AgentChoice[] | 'loading' | 'failed'
   agent: string | null
+  /** The owner picked the agent, so it is no longer preselected. */
+  picked: boolean
   model: string | null
   launch: 'idle' | 'sending' | 'uncertain' | Refusal
 }
@@ -66,7 +68,7 @@ function plan(proposal: Proposal, sections: Sections) {
       html`<pre tabindex="0" role="region" aria-label="${t('進行役に送る指示の全文', 'Exact instructions for the coordinator')}"><bdi>${proposal.prompt}</bdi></pre>`)}</div>`
 }
 
-function coordinator(start: Start) {
+function coordinator(start: Start, { host }: Proposal) {
   if (start.agents === 'loading') return html`<p class="copy">${t('使えるエージェントを確認しています…', 'Looking for available agents…')}</p>`
   if (start.agents === 'failed' || !start.agents.length) return notice('warn',
     start.agents === 'failed' ? t('エージェントを確認できません', 'The agents could not be loaded') : t('使えるエージェントがありません', 'No agent is available'),
@@ -76,7 +78,8 @@ function coordinator(start: Start) {
   return html`<div class="fields">
     <label>${t('エージェント', 'Agent')}<select data-field="agent" data-focus="field:agent">${start.agents.map((agent) => html`<option value="${agent.id}" ${agent.id === start.agent ? svg('selected') : ''}>${agent.name}</option>`)}</select></label>
     ${models.length ? html`<label>${t('モデル（任意）', 'Model (optional)')}<select data-field="model" data-focus="field:model"><option value="">${t('エージェントの設定に従う', 'Use the agent’s own setting')}</option>${models.map((model) => html`<option value="${model.id}" ${model.id === start.model ? svg('selected') : ''}>${model.name}</option>`)}</select></label>` : ''}
-  </div>`
+  </div>
+  ${host && start.agent !== host ? html`<p class="caution" role="note">${glyph('info')}<span>${t(`計画で決めたモデルは ${agentName(host)} 用のため、このエージェントでは使えません。どのモデルを使うか、始めたあとに進行役が質問します。`, `The models chosen for this plan belong to ${agentName(host)}, so this agent cannot use them. The coordinator will ask you which models to use.`)}</span></p>` : ''}`
 }
 
 const uncertain = () => notice('warn',
@@ -104,7 +107,7 @@ export function startView(start: Start, sections: Sections, titleOf: TitleOf): M
       : html`${plan(proposal, sections)}
         <section class="block">
           <h2>${t('進行役', 'Coordinator')}</h2>
-          ${coordinator(start)}
+          ${coordinator(start, proposal)}
         </section>
         <section class="launch">
           ${typeof launch === 'object' ? refused(launch, titleOf) : ''}

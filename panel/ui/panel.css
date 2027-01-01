@@ -215,9 +215,10 @@ legend { padding: 0; margin-bottom: 7px; font-size: 13px; color: var(--soft) }
 .names li { position: relative; padding: 3px 0 3px 16px; font-size: 13.5px }
 .names li::before { content: ''; position: absolute; left: 3px; top: .85em; width: 5px; height: 5px; border-radius: 50%; background: var(--blue) }
 .names code { font: 12px var(--orca-font-mono, ui-monospace, monospace); color: var(--soft) }
-.warnings li, .gate { display: flex; gap: 8px; font-size: 13px; line-height: 1.6 }
+.warnings li, .gate, .caution { display: flex; gap: 8px; font-size: 13px; line-height: 1.6 }
 .warnings li + li { margin-top: 8px }
-.warnings .ico { margin-top: 2px; color: var(--amber) }
+.caution { margin-top: 10px }
+:is(.warnings, .caution) .ico { margin-top: 2px; color: var(--amber) }
 .gate { color: var(--soft) }
 .gate .ico { margin-top: 2px; color: var(--aqua) }
 .gate b { display: block; color: var(--ink); font-weight: 600 }

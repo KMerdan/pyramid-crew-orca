@@ -196,7 +196,7 @@ function switchWorkspace(id: string | null) {
 function openStart() {
   showStart = true
   if (!start) {
-    start = { slots: 3, proposal: 'loading', agents: 'loading', agent: null, model: null, launch: 'idle' }
+    start = { slots: 3, proposal: 'loading', agents: 'loading', agent: null, picked: false, model: null, launch: 'idle' }
     void loadProposal()
     void loadAgents()
   }
@@ -224,6 +224,7 @@ async function loadProposal() {
   }
   if (turn !== proposalTurn || mine !== start) return
   mine.proposal = reply
+  preselect(mine)
   render()
 }
 
@@ -237,11 +238,20 @@ async function loadAgents() {
     mine.agents = 'failed'
   }
   if (mine !== start) return
-  if (typeof mine.agents === 'object' && !mine.agents.some((agent) => agent.id === mine.agent)) {
-    mine.agent = (mine.agents.find((agent) => agent.isDefault) ?? mine.agents[0])?.id ?? null
-    mine.model = null
-  }
+  preselect(mine)
   render()
+}
+
+/** Prefers the agent that can use the recorded models, and never overrides the owner's choice. */
+function preselect(mine: Start) {
+  const { agents, proposal } = mine
+  if (typeof agents === 'string' || typeof proposal === 'string') return
+  if (mine.picked && agents.some((agent) => agent.id === mine.agent)) return
+  const host = proposal.status === 'proposal' ? proposal.host : null
+  const best = agents.find((agent) => agent.id === host) ?? agents.find((agent) => agent.isDefault) ?? agents[0]
+  if (best?.id !== mine.agent) mine.model = null
+  mine.agent = best?.id ?? null
+  mine.picked = false
 }
 
 async function launch() {
@@ -346,6 +356,9 @@ const actions: Record<string, (arg: string) => void> = {
 }
 
 document.addEventListener('click', (event) => {
+  // "toggle" comes later. A redraw in between would close the section again.
+  const details = (event.target as Element).closest('summary')?.parentElement as HTMLDetailsElement | undefined
+  if (details?.dataset.section) sections.set(details.dataset.section, !details.open)
   const target = (event.target as Element).closest<HTMLElement>('[data-act]')
   if (!target || target.getAttribute('aria-disabled') === 'true') return
   message = null
@@ -362,13 +375,14 @@ document.addEventListener('change', (event) => {
   } else {
     if (field.dataset.field === 'agent') {
       start.agent = field.value
+      start.picked = true
       start.model = null
     } else start.model = field.value || null
     render()
   }
 })
 
-// "toggle" does not bubble.
+// Sections can also open without a click, for example by a search in the page. "toggle" does not bubble.
 document.addEventListener('toggle', (event) => {
   const { dataset, open } = event.target as HTMLDetailsElement
   if (dataset.section && (event.target as Node).isConnected) sections.set(dataset.section, open)

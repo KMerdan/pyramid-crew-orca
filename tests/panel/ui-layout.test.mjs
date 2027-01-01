@@ -35,6 +35,7 @@ for (const width of [280, 320, 420, 620]) for (const theme of ['light', 'dark'])
     await page.goto(`${site.url}?scene=ready&theme=${theme}&lang=${lang}`)
     await openStart(page)
     await page.locator('[data-section=prompt] summary').click()
+    await page.locator('[data-field=agent]').selectOption('claude')
     await audit(page, 'start')
     await page.evaluate(async () => {
       const { hostileProposal } = await import('/dev/sample.ts')

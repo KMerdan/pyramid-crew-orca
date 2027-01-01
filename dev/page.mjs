@@ -18,6 +18,7 @@ after(async () => {
 export async function open(t, { scene = 'working', width = 320, theme = 'dark', lang = 'ja', motion = 'reduce', clock = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 700 }, reducedMotion: motion })
   t.after(() => page.close())
+  page.setDefaultTimeout(5000)
   page.errors = []
   page.on('pageerror', (error) => page.errors.push(error.message))
   page.on('console', (entry) => entry.type() === 'error' && page.errors.push(entry.text()))

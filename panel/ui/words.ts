@@ -126,8 +126,8 @@ const refusals: Record<RefusalCode, [Pair, Pair]> = {
     ['途中の作業が残っています', 'Some work is unfinished'],
     ['担当が決まったままのタスクや、一時停止中のタスクがあります。前に作業していたチャットに戻り、続けるか手放すかを決めてください。', 'Some tasks are still taken or paused. Go back to the chat that worked on them and decide whether to continue or release them.']],
   'team-running': [
-    ['すでにチームが動いています', 'A team is already running'],
-    ['同じ作業が重ならないよう、新しいチームは始めませんでした。チームの画面で状況を確認してください。', 'No second team was started, so work is not done twice. Check the team screen.']],
+    ['動いているチームがあるかもしれません', 'A team may already be running'],
+    ['すでにチームが動いているか、動いていないことを確認できませんでした。同じ作業が重ならないよう、新しいチームは始めていません。チームの画面で確認してください。', 'A team is running, or it was not possible to rule that out. Nothing new was started, so work is not done twice. Check the team screen.']],
   stale: [
     ['この案は古くなりました', 'This proposal is out of date'],
     ['表示したあとに計画が変わったため、チームは始めていません。新しい案を確認してください。', 'The plan changed after you opened it, so nothing was started. Review the new proposal.']],

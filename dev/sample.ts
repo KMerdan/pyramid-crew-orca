@@ -145,6 +145,7 @@ export const proposal = (slots: number): Proposal => ({
   ],
   joinGate: { id: 'T-06', title: '100件の取り込みを通しで確かめる' },
   slots: Math.min(slots, 3),
+  host: 'codex',
   seats: [
     { seat: 'coordinator', stage: null, nodeId: null, model: null, starts: 'now' },
     { seat: 'builder', stage: 'execute', nodeId: 'T-04', model: 'sonnet', starts: 'now' },

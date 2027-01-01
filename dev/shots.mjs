@@ -34,6 +34,7 @@ await Promise.all([
   shot('uncertain'), shot('dismiss', { scene: 'uncertain', theme: 'light', act: press('dismiss-ask') }),
   shot('start', { scene: 'ready', act: openStart }), shot('start', { scene: 'ready', width: 420, theme: 'light', lang: 'en', act: openStart }),
   shot('start-prompt', { scene: 'ready', width: 280, theme: 'light', act: async (page) => { await openStart(page); await page.locator('[data-section=prompt] summary').click() } }),
+  shot('start-other-agent', { scene: 'ready', act: async (page) => { await openStart(page); await page.locator('[data-field=agent]').selectOption('claude') } }),
   shot('start-stale', { scene: 'ready', act: launchAs(() => { sim.answers['crew.launch'] = () => ({ status: 'refused', code: 'stale', nodes: [] }) }) }),
   shot('start-uncertain', { scene: 'ready', theme: 'light', act: launchAs(() => { sim.answers['crew.launch'] = () => { throw new Error('lost') } }) }),
 ])

@@ -47,6 +47,7 @@ test('one press sends one launch, and only a press does', async (t) => {
   await openStart(page)
   await page.locator('[name=slots][value="4"]').check()
   await page.locator('.warnings', { hasText: '少ない人数' }).waitFor()
+  await page.locator('[data-field=agent]').selectOption('claude')
   await page.locator('[data-field=model]').selectOption('opus')
   await page.keyboard.press('Enter')
   assert.equal(await count(page, 'crew.launch'), 0)
@@ -279,4 +280,37 @@ test('reduced motion stops every animation', async (t) => {
   const page = await open(t)
   await page.evaluate(() => { sim.held.add('crew.board'); sim.workspace('ws-b') })
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
+})
+
+test('the agent of the recorded models is preselected, and another choice is warned about', async (t) => {
+  const page = await open(t, { scene: 'ready' })
+  await openStart(page)
+  const agent = page.locator('[data-field=agent]')
+  // Claude is the default in Orca, but the models belong to Codex.
+  assert.equal(await agent.inputValue(), 'codex')
+  assert.equal(await page.locator('.caution').count(), 0)
+  await agent.selectOption('claude')
+  assert.match(await page.locator('.caution').innerText(), /Codex 用のため/)
+  assert.equal(await act(page, 'launch').getAttribute('aria-disabled'), null)
+  await page.locator('[name=slots][value="2"]').check()
+  await page.locator('[data-act=launch]:not([aria-disabled])').waitFor()
+  assert.equal(await agent.inputValue(), 'claude')
+  await page.evaluate(async () => {
+    const { proposal } = await import('/dev/sample.ts')
+    sim.answers['crew.proposal'] = ({ slots }) => ({ ...proposal(slots), host: null })
+  })
+  await act(page, 'team').click()
+  await openStart(page)
+  assert.equal(await agent.inputValue(), 'claude')
+  assert.equal(await page.locator('.caution').count(), 0)
+})
+
+test('a redraw right after opening a section keeps it open', async (t) => {
+  const page = await open(t)
+  await page.evaluate(() => {
+    document.querySelector('[data-section="tasks:verified"] summary').click()
+    document.querySelector('[data-act=language]').click()
+  })
+  await settled(page)
+  assert.equal(await page.locator('[data-section="tasks:verified"]').getAttribute('open'), '')
 })
