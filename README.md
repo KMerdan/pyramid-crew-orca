@@ -1,114 +1,74 @@
-# ![Pyramid Crew for Orca](docs/readme/cover.svg)
+# Pyramid Crew
 
-**日本語** · [简体中文](README.zh-CN.md) · [English](README.en.md) · [![Crew compatibility](https://github.com/KMerdan/pyramid-crew-orca/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/KMerdan/pyramid-crew-orca/actions/workflows/compatibility.yml) · Bot 0.3.0-preview · Orca 1.4.323 · [Apache-2.0](LICENSE)
+[日本語](#日本語) · [English](#english) · [简体中文](#简体中文)
 
-**Pyramid Crewは、[Pyramid Task](https://github.com/KMerdan/pyramid-task)の計画をOrcaのチームで進めるためのツールです。** チームを表示して開始できるサイドバーと、分担を提案する進行役のBotがあります。どちらか一方だけでも使えます。
+## 日本語
 
-[サイドバー](#サイドバー) · [アクセス権](#アクセス権) · [Botを追加](#botを追加する) · [最初の依頼](#最初の依頼) · [システム構成](#システム構成) · [互換性](#互換性と更新)
+Pyramid Taskの計画を進めるチームを、Orcaの右サイドバーに表示します。次にすることを一つ示し、着手できるタスクがあればチームの案を出します。
 
-## サイドバー
+- **開き方:** 有効にしたあと、右サイドバーで **Pyramid Crew** を選びます。
+- **必要なもの:** Orcaデスクトップ1.4.328以降、このマシンのGit作業ツリー、Pyramid Task 5.4、Python 3.10以降、作成済みの計画。
+- **開始すると:** 進行役への指示を確認したあと、進行役のチャットが一つ開きます。タスクの引き受けと担当の起動は進行役が行い、お使いのエージェントの契約プランの利用枠を使います。公開、マージ、モデルの変更、計画の完了はあなたが決めます。
+- **表示の意味:** 「報告済み」は「検証済み」ではありません。「不明」は確認できなかったという意味です。
+- **制限:** Orcaはチャットのあるワークスペースまでしか開けません。リモートのワークスペースには対応していません。
 
-![左は動いているチームと次にすること、右は開始前に確認するチームの案。サンプルデータ。](https://raw.githubusercontent.com/KMerdan/pyramid-crew-orca/main/marketplace/board-ja.png)
+**アクセス権**　信頼済みワーカーとして、Orcaのサンドボックスの外で、あなたのアカウントと同じ権限で動きます。OrcaのコマンドとPythonも実行します。
 
-- **チーム:** いまのワークスペースで誰が何をしているか、答えを待っている質問、計画の進み具合を表示します。
-- **次にすること:** 次の一手を一つだけ、誰の番かと一緒に示します。
-- **チームの案:** 着手できるタスクから、担当と指示を提案します。読んでから開始できます。
+- `workspace:read`: 開いているワークスペースとその場所を知るため
+- `workspace:write`: 担当のワークスペースやターミナルを前面に出すため。この許可は名前の変更なども含みますが、使いません
+- `agent:read`: エージェントの状態が変わったときに更新するため
+- `agent:launch`: 確認後に進行役を一つ起動するため
+- `storage:own`: 表示言語と開始の記録を保存するため
+- `settings:own`: Pyramid TaskとPythonの場所の設定を読むため
 
-**開き方**　[OrcaのPyramid Crew](https://orca.dev/plugins/kmerdan/pyramid-crew-orca)を追加し、アクセス権を確認して有効にします。Orcaの右サイドバーで **Pyramid Crew** を選びます。サイドバーがあるのはプラグイン0.4.0以降です。0.3.0は `.crew.json` エディターだけなので、追加する前に版を確かめてください。
+プロジェクトには何も書き込みません。未回答の質問は表示しますが、既読にはせず、返信もしません。
 
-**必要なもの**　Orcaデスクトップ1.4.328以降、このマシンにあるGit作業ツリー、Pyramid Task 5.4、Python 3.10以降、作成済みの計画。
+[詳しい使い方](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md) · [`.crew.json` エディター](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) · [README](https://github.com/KMerdan/pyramid-crew-orca/blob/main/README.md)
 
-### チームを始めると
+## English
 
-1. 始める前に、対象のタスク、担当、進行役に送る指示の全文を確認できます。開始時に変わるのは、指示の中の開始IDだけです。
-2. 開始すると、進行役のチャットが一つ開きます。タスクを引き受け、ほかの担当を呼ぶのは進行役です。プラグイン自身は行いません。チームはこのワークスペースのファイルを変更し、計画を更新します。開始は、ここがコピーではなく元のプロジェクトであるという確認も兼ねます。
-3. 公開、マージ、モデルの変更、計画の完了は、あなたが決めます。進行役には、先にあなたへ確認するよう指示します。
+Shows the team working on your Pyramid Task plan in Orca’s right sidebar. It names one next step, and proposes a team when a task is ready.
 
-チームの作業には、お使いのエージェントの契約プランの利用枠を使います。
+- **Where to open it:** Enable the plugin, then choose **Pyramid Crew** in the right sidebar.
+- **What you need:** Orca desktop 1.4.328 or later, a Git worktree on this machine, Pyramid Task 5.4, Python 3.10 or later and an existing plan.
+- **What a start does:** You review the coordinator’s instructions, then one coordinator chat opens. It claims tasks and brings in the other members, which counts against your agent plan. Publishing, merging, changing models and closing the plan stay your decisions.
+- **What the words mean:** Reported is not verified. Unknown means it could not be read.
+- **Limits:** Orca can open only the workspace of a chat, not the chat. Remote workspaces are not supported.
 
-### 表示の意味と制限
+**Access** · The plugin is a trusted worker. It runs outside Orca’s sandbox with your account’s access, and it runs the Orca command and Python.
 
-- **「報告済み」は「検証済み」ではありません。** 担当が終わったと伝えた段階です。検証済みになるのは、Pyramid Taskの検証に合格したときだけです。
-- **「不明」は、確認できなかったという意味です。** 推測やゼロで埋めません。
-- Orcaが開けるのはチャットのあるワークスペースまでです。チャットそのものは開けないので、表示された名前を見て選んでください。
-- リモートのワークスペースには対応していません。
-- ここから開始しておらず、このワークスペースに担当もいないチームは表示しません。どのワークスペースのものか分からない場合は、件数だけを示します。
+- `workspace:read`: know which workspace is open and where it is
+- `workspace:write`: bring a member’s workspace or terminal to the front. It also allows renaming and more, which the plugin does not use
+- `agent:read`: refresh when an agent’s status changes
+- `agent:launch`: start one coordinator after you confirm
+- `storage:own`: keep the display language and a record of starts
+- `settings:own`: read where you keep Pyramid Task and Python
 
-[使い方と、表示されないときの確認](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md) · [`.crew.json` エディター](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md)はこれまでどおり使えます。
+It writes nothing to your project. It shows unanswered questions, but never marks them as received and never replies.
 
-### アクセス権
+[Full guide](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md#english) · [`.crew.json` editor](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) · [README](https://github.com/KMerdan/pyramid-crew-orca/blob/main/README.en.md)
 
-プラグインは信頼済みワーカー（`trusted-worker`）です。Orcaのサンドボックスの外で、**あなたのアカウントと同じ権限で動きます**。チームの確認と進行役の起動にはOrcaのコマンドを、計画の読み取りにはPythonを実行します。次の許可は、この二つを制限しません。
+## 简体中文
 
-| 許可 | 理由 |
-| --- | --- |
-| `workspace:read` | 開いているワークスペースとその場所を知るため |
-| `workspace:write` | 担当のワークスペースやターミナルを前面に出すため。この許可は名前の変更なども含みますが、使いません |
-| `agent:read` | エージェントの状態が変わったときに表示を更新するため |
-| `agent:launch` | あなたが確認したあとに、進行役を一つ起動するため |
-| `storage:own` | 表示言語と開始の記録を保存し、二重の開始を防ぐため |
-| `settings:own` | Pyramid TaskとPythonの場所の設定を読むため |
+在 Orca 右侧边栏显示正在推进 Pyramid Task 计划的团队。它会给出一个下一步，并在有任务可以开始时提出团队方案。界面语言为日文和英文。
 
-プラグインはプロジェクトに何も書き込みません。未回答の質問は表示のために読みますが、既読にはせず、返信もしません。ほかのメッセージは読みません。
+- **打开方式：** 启用后，在右侧边栏选择 **Pyramid Crew**。
+- **使用条件：** Orca 桌面版 1.4.328 或更高版本、本机上的 Git 工作树、Pyramid Task 5.4、Python 3.10 或更高版本，以及一份已有的计划。
+- **启动时：** 你先查看发给协调者的指令，然后会打开一个协调者聊天。认领任务、召集成员由它完成，并占用你的 Agent 套餐额度。发布、合并、更换模型和结束计划由你决定。
+- **用词含义：** “已报告”不等于“已验证”。“未知”表示没能读到。
+- **限制：** Orca 只能打开聊天所在的工作区，不能直接打开聊天。不支持远程工作区。
 
-<a name="安装已发布版"></a>
-## Botを追加する
+**访问权限**　插件是受信任的 Worker，在 Orca 沙盒之外运行，拥有与你的账户相同的访问权限，并会运行 Orca 命令和 Python。
 
-| 目的 | 選ぶもの |
-| --- | --- |
-| まずOrcaで使いたい | [公開版のBot](https://share.orca.dev/bots/share/4242b04b71314717a34e654cc781d7da) と、プロジェクトで使っている [Pyramid Task](https://github.com/KMerdan/pyramid-task) |
-| オフラインで試したい | [公開版のZIP](https://github.com/KMerdan/pyramid-crew-orca/releases/latest)。Task 5.3.0を同梱しています。 |
-| Task 5.4の引き継ぎを確認したい | [ソース版](#ソース版を試す) `0.3.0-preview` と、別途用意したTask 5.4 |
+- `workspace:read`：了解当前打开的工作区及其位置
+- `workspace:write`：把成员的工作区或终端切到前面。该权限还包括重命名等操作，插件不会使用
+- `agent:read`：Agent 状态变化时刷新显示
+- `agent:launch`：在你确认后启动一个协调者
+- `storage:own`：保存显示语言和启动记录
+- `settings:own`：读取 Pyramid Task 和 Python 的位置设置
 
-Botは開発チームの進行役です。次に実演できる機能を一つ選び、実装と検証の分担を提案します。
+插件不会向项目写入任何内容。它会显示未答复的问题，但不会标记为已接收，也不会回复。
 
-1. [Botの共有リンク](https://share.orca.dev/bots/share/4242b04b71314717a34e654cc781d7da)をコピーし、Orcaの **Bots → + → From a link…** に貼り付けます。
-2. Pyramid CrewのSoulとスキル1件（Markdown 8ファイル）を確認し、**Create bot…** でこのマシンのエージェントを選びます。
-3. 新しいチャットで、対象のワークスペースと使用するTaskの場所を指定します。
+[详细说明](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md#简体中文) · [`.crew.json` 编辑器](https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md) · [README](https://github.com/KMerdan/pyramid-crew-orca/blob/main/README.zh-CN.md)
 
-リンクからコピーされるのはBotの設定と手順です。Taskや補助ツールは別途用意してください。Orca標準のRunとWorkerで分担でき、追加のチーム用プラグインは不要です。
-
-## 最初の依頼
-
-```text
-このワークスペースを読み取り専用で確認してください。
-CSVの取り込みが50行目で止まったとき、再実行で重複しないかを確かめたいです。
-あなたを含めて最大3人で、分担案と最後の確認方法を教えてください。
-この段階では、Itemの作成、タスクの引き受け、Workerの起動は控えてください。
-```
-
-返ってきた提案で、誰が何を担当しているか、どんな検証が必要か、どこを並行して進められるかを確認してください。1人で進められる作業なら、分担は不要です。
-
-## システム構成
-
-![進行役が Task と Orca Run を確認し、実装担当と独立したレビュー担当に作業を割り振ります。](docs/readme/architecture.svg)
-
-<a name="choose-a-crew-for-the-work"></a>
-初期設定は、進行役を含めて同時に3人までです。実装が終わると、空いた枠で別の担当が全体の動作を確かめます。例: 100件の取り込みを50行目で中断して再実行し、全IDが1回ずつ保存されたかを調べます。[再現用サンプル](https://github.com/KMerdan/pyramid-crew-orca/tree/main/tests/cr01)
-
-<a name="portable-tools"></a>
-## ソース版を試す
-
-Python 3.10以上、Git、`fcntl.flock` が使える環境が必要です。以下のコマンドは、一時プロジェクトでサンプルを実行します。Botの登録やWorkerの起動は不要です。
-
-```sh
-git clone https://github.com/KMerdan/pyramid-crew-orca.git
-git clone https://github.com/KMerdan/pyramid-task.git
-cd pyramid-crew-orca
-python3 -B prepare.py --runtime ../pyramid-task/plugins/pyramid-task
-```
-
-`RESEARCH-101` が着手可能と表示されれば成功です。展開した配布用ZIPでは `python3 prepare.py` だけで同梱版を確認できます。ソース版のBotを試すときは、[SOUL.md](bot/SOUL.md) と [スキル](bot/skills/pyramid-crew/)をテスト専用のBotに設定してください。
-
-既存のプロジェクトは `crew_check.py` で読み取り専用で確認できます。返ってくるのは分担案だけです。手順と結果の読み方は[CLIの説明](CLI.md#portable-tools)にあります。
-
-<a name="compatibility-and-upgrades"></a>
-## 互換性と更新
-
-Botと補助ツールの版は `0.3.0-preview` で、サイドバーの版とは別です。公開版のZIPを使う場合は、同梱の手順に従ってください。同梱のTask 5.3.0では、Orca Runとの照合を省略します。
-
-取り込み済みのBotは自動更新されません。進行中の作業を区切ってから、既存の設定を残し、Soulとスキルの差分を確認して反映してください。
-
-[CLIと対応バージョン](CLI.md) · [分担の基準](bot/skills/pyramid-crew/references/planning.md) · [Orcaの操作](bot/skills/pyramid-crew/references/orca.md) · [検証](bot/skills/pyramid-crew/references/verification.md) · [中断後の復旧](bot/skills/pyramid-crew/references/recovery.md) · [開発者向けの手順](https://github.com/KMerdan/pyramid-crew-orca/blob/main/MAINTAINING.md)
-
-CrewはApache-2.0、配布用ZIPに同梱するTask 5.3.0はMITライセンスです。
+[Source and tests](https://github.com/KMerdan/pyramid-crew-orca) · [Apache-2.0](LICENSE)
