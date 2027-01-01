@@ -39,7 +39,11 @@ function seats(list: Seat[], proposal: Proposal) {
   </li>`)}</ul>`
 }
 
-function plan(proposal: Proposal, sections: Sections) {
+const earlierTeam = () => t(
+  'このワークスペースの前のチームは、終わっていないかもしれません。進行役のチャットが Orca の一覧になく、報告を終えていないメンバーがいます。Orca でチャットを確かめてから始めてください。',
+  'An earlier team in this workspace may not be over. Orca does not list its coordinator, and one of its members never reported. Look at its chats in Orca before you start.')
+
+function plan(proposal: Proposal, sections: Sections, maybeOpen: boolean) {
   const now = proposal.seats.filter((seat) => seat.starts === 'now')
   const later = proposal.seats.filter((seat) => seat.starts === 'after-build')
   return html`<section class="block">
@@ -47,7 +51,7 @@ function plan(proposal: Proposal, sections: Sections) {
       <p class="title">${kindName(proposal.kind)}</p>
       <ul class="names">${proposal.nodes.map((node) => html`<li><bdi>${node.title}</bdi></li>`)}</ul>
     </section>
-    ${proposal.warnings.length ? html`<section class="block"><h2>${t('始める前に', 'Before you start')}</h2><ul class="warnings">${proposal.warnings.map((code) => html`<li>${glyph('info')}<span>${warning(code)}</span></li>`)}</ul></section>` : ''}
+    ${maybeOpen || proposal.warnings.length ? html`<section class="block"><h2>${t('始める前に', 'Before you start')}</h2><ul class="warnings">${maybeOpen ? html`<li>${glyph('conflict')}<span>${earlierTeam()}</span></li>` : ''}${proposal.warnings.map((code) => html`<li>${glyph('info')}<span>${warning(code)}</span></li>`)}</ul></section>` : ''}
     <section class="block">
       <h2>${t('最初のメンバー', 'Who starts now')}<span class="count">${t(`${now.length}人`, String(now.length))}</span></h2>
       ${seats(now, proposal)}
@@ -100,7 +104,7 @@ function consent({ kind }: Proposal, workspace: string) {
     ${t('プッシュ、マージ、モデルの変更、計画の完了は、先にあなたへ確認するよう指示しています。', 'The team is told to ask you before it pushes, merges, changes models or closes the plan.')}</p>`
 }
 
-export function startView(start: Start, sections: Sections, titleOf: TitleOf, workspace: string): Markup {
+export function startView(start: Start, sections: Sections, titleOf: TitleOf, workspace: string, maybeOpen = false): Markup {
   const { proposal, launch } = start
   const sending = launch === 'sending'
   // A refused proposal is spent, unless only the agent was the problem.
@@ -117,7 +121,7 @@ export function startView(start: Start, sections: Sections, titleOf: TitleOf, wo
     ${proposal === 'loading' ? html`<p class="copy wait">${glyph('rotate')}${t('計画からチームの案を作っています…', 'Working out a team from the plan…')}</p>`
       : proposal === 'failed' ? notice('warn', t('チームの案を作れませんでした', 'The proposal could not be loaded'), t('チームは始めていません。もう一度試してください。', 'Nothing was started. Please try again.'), html`<div class="actions">${button('proposal', t('もう一度試す', 'Try again'), { style: 'quiet' })}</div>`)
       : proposal.status === 'refused' ? refused(proposal, titleOf)
-      : html`${plan(proposal, sections)}
+      : html`${plan(proposal, sections, maybeOpen)}
         <section class="block">
           <h2>${t('進行役', 'Coordinator')}</h2>
           ${coordinator(start, proposal)}

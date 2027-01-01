@@ -221,6 +221,7 @@ test('shows the recorded model per stage and keeps unknown as null', async () =>
   assert.ok(unknown.warnings.includes('models-unknown'))
   assert.equal(unknown.host, null)
   assert.match(unknown.prompt, /Stage execute, no recorded model\./)
+  assert.match(unknown.prompt, /wait for the answer\. The project can change while you wait, so then repeat the last intake and the comparison with this brief before you claim/)
   // The start screen promises this question, so it stands before the first claim.
   const ask = unknown.prompt.indexOf('Ask the owner now, once, which model')
   assert.ok(ask > 0 && ask < unknown.prompt.indexOf('Claim the tasks'))
@@ -332,6 +333,7 @@ test('the intake in the brief uses only options that crew_check.py has', async (
 test('writers confirm their worktrees before the group counts as parallel', async () => {
   const { prompt } = await proposed(core())
   assert.match(prompt, /--isolated-writers 2/)
+  assert.match(prompt, /does not want that commit, or separate worktrees are impossible here, skip the rest of this step and work in ROOT with one writer at a time/)
   const shared = await proposed(core({ groups: [{ ids: ['T02', 'T01'], joinGate: null, isolation: 'shared-read-only' }] }))
   assert.doesNotMatch(shared.prompt, /isolated-writers|worktree create/)
 })

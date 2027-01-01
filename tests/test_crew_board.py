@@ -63,6 +63,19 @@ class Facts(unittest.TestCase):
         self.assertEqual(result["verified"], ["A"])
         self.assertNotRegex(json.dumps(result), "GUARD-|private-owner")
 
+    def test_built_work_on_hold_is_stuck_and_not_checkable(self):
+        """Core can call such a gate ready for its audit, but the guarded intake answers resolve_hold."""
+        nodes = [("A", "implementation", "implemented", "passed", None), ("G", "audit", "implemented", "pending", None),
+                 ("B", "implementation", "implemented", "pending", None)]
+        project = binding(nodes, status={"focus": {"target": "G", "ready": True}})
+        project.state["nodes"]["G"]["blocker"] = "Evidence for OUTCOME-1 failed."
+        # Its own failed check names the cause, so the intake can go on.
+        project.state["nodes"]["B"].update(blocker="Audit failed.", last_audit={"checks": [{"result": "failed"}]})
+        result = crew_board.facts(project, 3)
+        self.assertEqual([t["state"] for t in result["tasks"]], ["verified", "blocked", "awaiting-check"])
+        self.assertEqual(([c["id"] for c in result["checkable"]], result["blockers"]), (["B"], ["G"]))
+        self.assertNotIn("Evidence for", json.dumps(result))
+
     def test_group_order_and_ready_outcome_are_kept(self):
         groups = [dict(task_ids=["Z", "A"], join_gate="G", isolation="separate-worktrees", tasks=[{"claim_guard": "GUARD-X"}]),
                   dict(task_ids=["M", "B"], join_gate=None, isolation="shared-read-only")]
@@ -255,6 +268,14 @@ class RealCore(unittest.TestCase):
             self.assertEqual(seen()[0], left)
         implement(take("GATE-290"))
         for node, left in (("GATE-290", ["OUTCOME-010"]), ("OUTCOME-010", [plan["intent"]["id"]]), (plan["intent"]["id"], [])):
+            if node == "OUTCOME-010":
+                kept = self.box / "before-failure"
+                shutil.copytree(self.project, kept)
+                audit(node, "implementation_defect")
+                checks, _, facts = seen()
+                self.assertEqual((checks, facts["blockers"]), ([], ["GATE-290"]))
+                shutil.rmtree(self.project)
+                kept.rename(self.project)
             audit(node)
             checks, verified, facts = seen()
             self.assertEqual(checks, left)

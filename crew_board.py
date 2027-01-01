@@ -95,7 +95,7 @@ def facts(binding, slots):
     active = lifecycle == "active"
     live = {node: name for name in ("ready", "working", "paused", "blocked") for node in summary[name]}
     locked = {n["id"] for n in blocked["nodes"] if n["availability"] == "locked"}
-    tasks = []
+    tasks, held = [], []
     for node in sorted(plan["nodes"], key=lambda n: (n["wave"], n["level"], n["id"])):
         record = state["nodes"][node["id"]]
         if node["selection"] != "primary" or node["kind"] not in EXECUTABLE or record["execution"] == "superseded":
@@ -109,6 +109,12 @@ def facts(binding, slots):
         elif value is None:
             value = {"passed": "verified"}.get(record["verification"]) or (
                 "awaiting-check" if record["execution"] == "implemented" else None)
+            if value == "awaiting-check" and record.get("blocker") and not any(
+                    check["result"] == "failed" for check in (record.get("last_audit") or {}).get("checks") or []):
+                # A hold from elsewhere, such as a gate after its outcome failed. The intake stops there too.
+                # After its own failed check, the intake decides from the recorded cause.
+                value = "blocked"
+                held.append(node["id"])
         if value is None:
             raise ValueError("Core lists no state for a task.")
         tasks.append({
@@ -119,7 +125,7 @@ def facts(binding, slots):
 
     checkable = [{k: t[k] for k in ("id", "title", "kind")} for t in tasks if t["state"] == "awaiting-check" or t["gate"] and t["state"] in ("ready", "needs-rework")]
     focus = status["focus"] or {}
-    if focus.get("ready") is True and all(c["id"] != focus["target"] for c in checkable):
+    if focus.get("ready") is True and all(t["id"] != focus["target"] for t in tasks):
         # An outcome or the intent itself can be ready for its check.
         checkable += [{k: n[k] for k in ("id", "title", "kind")} for n in plan["nodes"] if n["id"] == focus["target"]]
     return {
@@ -135,7 +141,7 @@ def facts(binding, slots):
         "pendingAudits": summary["pending_audits"],
         "closureReady": status["closure_ready"],
         "models": models(plan),
-        "blockers": [n["id"] for n in blocked["nodes"] if n["availability"] == "blocked"] if active else [],
+        "blockers": [n["id"] for n in blocked["nodes"] if n["availability"] == "blocked"] + held if active else [],
         "checkable": checkable if active else [],
         # For the end of a team: a launch can name an outcome, which is no task.
         "verified": [n["id"] for n in plan["nodes"] if state["nodes"][n["id"]]["verification"] == "passed"],

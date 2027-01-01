@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { checkProposal, hostile, proposal, scenes } from '../../dev/sample.ts'
 import { html, long } from '../../panel/ui/markup.ts'
-import { answerKey, canStart, groups, live, nextAction, nextOwner, nextSentence, ordered, screen, turn } from '../../panel/ui/model.ts'
+import { answerKey, canStart, groups, live, maybeOpen, nextAction, nextOwner, nextSentence, ordered, screen, turn } from '../../panel/ui/model.ts'
 import { elapsed, memberState, problem, refusal, setLanguage, taskState } from '../../panel/ui/words.ts'
 import { teamView } from '../../panel/ui/team.ts'
 import { startView } from '../../panel/ui/start.ts'
@@ -242,6 +242,22 @@ test('the button stands under what the brief calls approved by the owner', () =>
   assert.match(page('verify', 'ja'), /検証を行い、その作業と判定を計画に記録します。[\s\S]*元のプロジェクトであることも確認[\s\S]*data-act="launch"/)
   assert.doesNotMatch(page('verify', 'en'), /change files/)
   setLanguage('ja')
+})
+
+test('a team from elsewhere whose coordinator Orca does not list is named before a start', () => {
+  const board = scenes.stalled()
+  const [run] = board.runs
+  const as = (change: Partial<TeamRun>, lead: 'lost' | 'idle', member: 'idle' | 'reported') => maybeOpen({ ...board, runs: [{
+    ...run, state: 'settled', launchId: null, coordinator: { ...run.coordinator!, state: lead },
+    members: [{ ...run.coordinator!, key: 'd-9', seat: null, state: member }], ...change }] })
+  assert.equal(as({}, 'lost', 'idle'), true)
+  assert.equal(as({}, 'lost', 'reported'), false, 'everybody reported')
+  assert.equal(as({}, 'idle', 'idle'), false, 'its coordinator is there')
+  assert.equal(as({ launchId: 'launch-1' }, 'lost', 'idle'), false, 'a team from here holds its claims')
+  assert.equal(as({ state: 'stalled' }, 'lost', 'idle'), false, 'a live team blocks the start anyway')
+  const page = (open: boolean) => startView({ slots: 2, proposal: { ...proposal(3), warnings: [] }, agents: [], agent: null, picked: false, model: null, launch: 'idle' }, new Map(), () => null, 'CSV', open).value
+  assert.match(page(true), /始める前に[\s\S]*前のチームは、終わっていないかもしれません[\s\S]*data-act="launch"/)
+  assert.doesNotMatch(page(false), /始める前に/)
 })
 
 test('the header wears the mark of Crew, not the pyramid of Monitor', () => {

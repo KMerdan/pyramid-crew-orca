@@ -1,7 +1,7 @@
 import type { Board, CrewEvents, CrewRequests } from '../protocol.ts'
 import { logo } from './art.ts'
 import { button, glyph, html, svg, type Markup, type Sections } from './markup.ts'
-import { findMember, live, nextSentence, planProblem, screen, titleOf, who } from './model.ts'
+import { findMember, live, maybeOpen, nextSentence, planProblem, screen, titleOf, who } from './model.ts'
 import { startView, type Start } from './start.ts'
 import { notice, teamView } from './team.ts'
 import { clock, locale, problem, refusal, setLanguage, t } from './words.ts'
@@ -121,7 +121,7 @@ function render() {
     ${workspace ? html`<p class="place"><b title="${workspace.name}"><bdi>${workspace.name}</bdi></b><span title="${workspace.branch}">${glyph('fork')}<bdi>${workspace.branch}</bdi></span></p>` : ''}
     ${stale ? html`<div class="stale">${glyph('clock')}<p><b>${t('最新の状態ではありません', 'This is not the latest state')}</b>${t(`${clock(board!.observedAt)} 時点の内容です。その後の変化は反映されていません。`, `Shown as of ${clock(board!.observedAt)}. Later changes are missing.`)}</p>${button('refresh', t('更新', 'Refresh'), { arg: 'stale', style: 'quiet' })}</div>` : ''}`)
   paint(flash, html`${message && html`<p class="${message.tone}">${glyph(message.tone === 'warn' ? 'conflict' : 'check')}<span>${message.text}</span></p>`}${guide && guidance(guide)}`)
-  paint(main, showStart && start && board ? startView(start, sections, (id) => titleOf(board!, id), board.workspace?.name ?? '') : content())
+  paint(main, showStart && start && board ? startView(start, sections, (id) => titleOf(board!, id), board.workspace?.name ?? '', maybeOpen(board)) : content())
   main.setAttribute('aria-busy', String(!board && !failed))
   paint(foot, board?.workspace ? html`<span>${glyph('clock')}${t(`${clock(board.observedAt)} に確認`, `Checked at ${clock(board.observedAt)}`)}</span>` : '')
   markChanges()

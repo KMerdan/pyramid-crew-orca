@@ -24,6 +24,12 @@ export const teamUncertain = (board: Board) => board.problems.some((p) => orcaPr
 
 export const live = (board: Board) => board.runs.filter((run) => run.state !== 'settled')
 export const settled = (board: Board) => board.runs.filter((run) => run.state === 'settled')
+/**
+ * A team from elsewhere ends when Orca stops listing its coordinator. An agent that sleeps in the
+ * middle of a turn or got a new ID is not listed either, so only the owner can tell.
+ */
+export const maybeOpen = (board: Board) => settled(board).some((run) =>
+  !run.launchId && run.coordinator?.state === 'lost' && run.members.some((member) => member.state === 'idle'))
 
 /** A launch that never showed a team. Its Run is missing, so it goes by the launch ID. */
 export const lost = (run: TeamRun) => run.dismissable && run.id === run.launchId && run.state !== 'stalled'

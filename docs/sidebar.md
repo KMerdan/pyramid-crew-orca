@@ -99,7 +99,7 @@ In these cases the plugin starts nothing.
 
 **Orca’s answer never arrived** · A team may be running. The plugin does not try again by itself. Open the workspace and look for a coordinator chat. Clear the record of the start only when you are sure there is none. Clearing it does not stop a running team.
 
-**The team has stopped** · Nobody is working, and checks are still open. Read the coordinator’s chat first. It should say why, or ask you something. If you do not want to go on with this team, you can end it in the sidebar. That does not stop its chats, so if an old chat goes on later, the same work could be done twice. While a task is still claimed, a new team cannot start until you release it. A team that was not started here ends when you close its coordinator’s chat in Orca.
+**The team has stopped** · Nobody is working, and checks are still open. Read the coordinator’s chat first. It should say why, or ask you something. If you do not want to go on with this team, you can end it in the sidebar. That does not stop its chats, so if an old chat goes on later, the same work could be done twice. While a task is still claimed, a new team cannot start until you release it. A team that was not started here ends when you close its coordinator’s chat in Orca. Orca also stops listing an agent that sleeps in the middle of a turn. So if one of its members never reported, the start screen asks you to look at its chats first.
 
 ## When something is missing
 
