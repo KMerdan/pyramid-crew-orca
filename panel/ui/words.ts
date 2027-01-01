@@ -39,12 +39,15 @@ const memberStates: Record<Member['state'], Pair> = {
   starting: ['起動中', 'Starting'],
   working: ['作業中', 'Working'],
   waiting: ['返答待ち', 'Waiting for an answer'],
+  idle: ['報告なしで停止', 'Stopped without a report'],
   reported: ['報告済み・未検証', 'Reported, not yet checked'],
   failed: ['失敗', 'Failed'],
   lost: ['応答なし', 'Not responding'],
   unknown: ['状態不明', 'Status unknown'],
 }
-export const memberState = (state: Member['state']) => say(memberStates[state])
+/** A coordinator rests between turns until Orca wakes it. A worker that does so has left its task open. */
+export const memberState = ({ state, seat }: Pick<Member, 'state' | 'seat'>) =>
+  state === 'idle' && seat === 'coordinator' ? t('チームの報告待ち', 'Waiting for its team') : say(memberStates[state])
 
 const runStates: Record<TeamRun['state'], Pair> = {
   starting: ['起動中', 'Starting'],
@@ -56,12 +59,13 @@ const runStates: Record<TeamRun['state'], Pair> = {
 export const runState = (state: TeamRun['state']) => say(runStates[state])
 
 const taskStates: Record<TaskState, Pair> = {
-  blocked: ['進行できない', 'Blocked'],
+  blocked: ['止まっている・対応が必要', 'Blocked, needs action'],
   'needs-rework': ['手直しが必要', 'Needs rework'],
   'awaiting-check': ['実装済み・検証待ち', 'Built, waiting for its check'],
   working: ['作業中', 'In progress'],
   paused: ['一時停止中', 'Paused'],
   ready: ['着手できる', 'Ready to start'],
+  locked: ['前のタスクの完了待ち', 'Waiting for earlier tasks'],
   verified: ['検証済み', 'Verified'],
 }
 export const taskState = (state: TaskState) => say(taskStates[state])
@@ -121,7 +125,7 @@ const refusals: Record<RefusalCode, [Pair, Pair]> = {
     ['続きがある場合は、エージェントのチャットで Pyramid Task に新しい目標を立てるよう頼んでください。', 'To continue, ask Pyramid Task for a new goal in an agent chat.']],
   'nothing-ready': [
     ['いま着手できるタスクがありません', 'No task is ready to start'],
-    ['検証待ちや進行できないタスクを先に片付けると、次のタスクに着手できます。チームの画面で確認してください。', 'Clear the tasks that are blocked or waiting for a check first. You can see them on the team screen.']],
+    ['検証待ちや止まっているタスクを先に片付けると、次のタスクに着手できます。チームの画面で確認してください。', 'Clear the tasks that are blocked or waiting for a check first. You can see them on the team screen.']],
   'work-in-progress': [
     ['途中の作業が残っています', 'Some work is unfinished'],
     ['担当が決まったままのタスクや、一時停止中のタスクがあります。前に作業していたチャットに戻り、続けるか手放すかを決めてください。', 'Some tasks are still taken or paused. Go back to the chat that worked on them and decide whether to continue or release them.']],

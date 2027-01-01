@@ -28,7 +28,13 @@ const launchAs = (answer) => async (page) => {
 
 await Promise.all([
   shot('question'), shot('question', { theme: 'light', lang: 'en' }), shot('question', { width: 280 }), shot('question', { width: 620, theme: 'light' }),
-  shot('working', { width: 420, theme: 'light' }), shot('reported', { theme: 'light' }), shot('stuck'), shot('ready', { width: 420 }),
+  shot('working', { width: 420, theme: 'light' }), shot('reported', { theme: 'light' }), shot('stuck'), shot('idle'), shot('idle', { width: 280, theme: 'light', lang: 'en' }),
+  shot('guide', { scene: 'idle', theme: 'light', act: async (page) => {
+    await page.evaluate(() => { sim.answers['crew.open'] = () => ({ shown: 'workspace' }) })
+    await page.locator('.member').nth(1).click()
+    await page.locator('.guide').waitFor()
+  } }),
+  shot('ready', { width: 420 }),
   shot('partial'), shot('unreachable', { theme: 'light' }), shot('unreadable-with-team'), shot('complete', { theme: 'light' }), shot('old'),
   shot('no-plan'), shot('no-workspace', { theme: 'light' }), shot('missing'), shot('unreadable', { lang: 'en' }), shot('hostile', { width: 280 }),
   shot('loading', { scene: 'working', act: (page) => page.evaluate(() => { sim.held.add('crew.board'); sim.workspace('ws-b') }) }),

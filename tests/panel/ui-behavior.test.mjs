@@ -24,13 +24,69 @@ test('words, order and the difference between built, reported and verified', asy
   assert.doesNotMatch(await page.locator('body').innerText(), /run-1|d-1|launch-1|T-0\d|awaiting-check/)
 })
 
-test('a member opens its chat, and a closed chat is explained', async (t) => {
+test('a terminal opens without a hint, and a closed one is explained', async (t) => {
   const page = await open(t)
-  await page.getByRole('button', { name: /ミナトのチャットを開く/ }).click()
+  await page.getByRole('button', { name: /ミナトのターミナルを開く/ }).click()
   assert.deepEqual(await page.evaluate(() => sim.calls.at(-1)), { name: 'crew.open', input: { key: 'd-1' } })
-  await page.evaluate(() => { sim.answers['crew.open'] = () => ({ opened: false }) })
-  await page.getByRole('button', { name: /ソラのチャットを開く/ }).click()
-  await page.locator('#flash', { hasText: 'チャットを開けませんでした' }).waitFor()
+  await settled(page)
+  assert.equal((await page.locator('#flash').innerText()).trim(), '')
+  await page.evaluate(() => { sim.answers['crew.open'] = () => ({ shown: null }) })
+  await page.getByRole('button', { name: /ソラのターミナルを開く/ }).click()
+  await page.locator('#flash', { hasText: '開けませんでした' }).waitFor()
+})
+
+for (const first of ['reply', 'switch']) test(`the chat to select stays readable after the switch it caused (${first} first)`, async (t) => {
+  const page = await open(t, { scene: 'idle', clock: true })
+  const hint = page.locator('.guide')
+  await page.evaluate(async (first) => {
+    const { scenes } = await import('/dev/sample.ts')
+    sim.answers['crew.open'] = () => ({ shown: 'workspace' })
+    sim.answers['crew.board'] = scenes.ready
+    if (first === 'switch') sim.held.add('crew.open')
+  }, first)
+  await page.getByRole('button', { name: /ソラのワークスペースを開く/ }).click()
+  if (first === 'reply') {
+    await page.clock.runFor(100)
+    await hint.waitFor()
+  }
+  await page.evaluate(() => sim.workspace('ws-b'))
+  await page.evaluate(() => sim.release('crew.open'))
+  await page.clock.runFor(30_000)
+  assert.match(await hint.innerText(), /エラー一覧の実装/)
+  assert.equal(await page.locator('[data-member]').count(), 0)
+  // The next switch is the owner's own, so the hint does not follow.
+  await page.evaluate(() => sim.workspace('ws-c'))
+  assert.equal(await hint.count(), 0)
+})
+
+test('a hint for the same workspace ends with a later switch or by hand', async (t) => {
+  const page = await open(t, { scene: 'idle', clock: true })
+  await page.evaluate(() => { sim.answers['crew.open'] = () => ({ shown: 'workspace' }) })
+  const open1 = async () => {
+    await page.locator('[data-member=launch-1] button').click()
+    await page.clock.runFor(100)
+    await page.locator('.guide', { hasText: 'CSV 取り込みの進行' }).waitFor()
+  }
+  await open1()
+  await page.getByRole('button', { name: '案内を閉じる' }).click()
+  assert.equal(await page.locator('.guide').count(), 0)
+  await open1()
+  await page.clock.runFor(10_000)
+  await page.evaluate(() => sim.workspace('ws-b'))
+  assert.equal(await page.locator('.guide').count(), 0)
+})
+
+test('an unknown chat title still tells whose chat to look for', async (t) => {
+  const page = await open(t, { scene: 'uncertain' })
+  await page.evaluate(async () => {
+    const { scenes } = await import('/dev/sample.ts')
+    sim.answers['crew.open'] = () => ({ shown: 'workspace' })
+    sim.answers['crew.board'] = () => { const b = scenes.uncertain(); b.runs[0].coordinator.chat = null; return b }
+  })
+  await act(page, 'refresh').click()
+  await settled(page)
+  await page.getByRole('button', { name: 'ワークスペースを開く' }).click()
+  await page.locator('.guide', { hasText: '進行役のチャットを探してください' }).waitFor()
 })
 
 test('the language is remembered', async (t) => {

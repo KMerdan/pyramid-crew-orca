@@ -37,19 +37,19 @@ export function findMember(board: Board, key: string | null): Member | null {
   return null
 }
 
-const attention: Member['state'][] = ['failed', 'lost', 'waiting', 'unknown', 'working', 'starting', 'reported']
+const attention: Member['state'][] = ['failed', 'lost', 'waiting', 'idle', 'unknown', 'working', 'starting', 'reported']
 export const ordered = (members: Member[]) =>
   [...members].sort((a, b) => attention.indexOf(a.state) - attention.indexOf(b.state))
 
 /** Questions go to the coordinator, so its chat is where an answer lands. */
 export function answerKey(run: TeamRun, question: Question): string | null {
-  if (run.coordinator?.openable) return run.coordinator.key
+  if (run.coordinator?.opens) return run.coordinator.key
   const asker = run.members.find((m) => m.key === question.from)
-  return asker?.openable ? asker.key : null
+  return asker?.opens ? asker.key : null
 }
 
 // What is stuck comes first, accepted work last.
-const order: TaskState[] = ['blocked', 'needs-rework', 'awaiting-check', 'working', 'paused', 'ready', 'verified']
+const order: TaskState[] = ['blocked', 'needs-rework', 'awaiting-check', 'working', 'paused', 'ready', 'locked', 'verified']
 export const groups = (tasks: TaskRow[]) =>
   order.map((state) => ({ state, tasks: tasks.filter((task) => task.state === state) })).filter((g) => g.tasks.length)
 
@@ -65,7 +65,7 @@ function subject(board: Board, nodes: string[]): string | null {
 }
 
 const short = (text: string, limit: number) => (text.length > limit ? text.slice(0, limit - 1) + '…' : text)
-export const who = (member: Member) => short(member.name, 40) || (member.seat ? seatName(member.seat) : t('メンバー', 'A member'))
+export const who = ({ name, seat }: Member) => seat === 'coordinator' ? seatName(seat) : short(name, 40) || (seat ? seatName(seat) : t('メンバー', 'A member'))
 
 export function nextSentence(board: Board): string {
   const running = live(board)
@@ -136,6 +136,6 @@ export function nextAction(board: Board): Action {
   const running = live(board)
   if (code === 'unknown' && !running.length) return { act: 'refresh' }
   const member = findMember(board, key)
-  const target = member?.openable ? member : running.find((run) => run.coordinator?.openable && !run.dismissable)?.coordinator
+  const target = member?.opens ? member : running.find((run) => run.coordinator?.opens && !run.dismissable)?.coordinator
   return target ? { act: 'open', key: target.key, answer: false } : null
 }

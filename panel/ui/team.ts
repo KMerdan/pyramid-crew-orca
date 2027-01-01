@@ -16,22 +16,24 @@ export interface TeamView {
 
 // Shape and words carry the state. Colour only repeats it.
 const memberIcons: Record<Member['state'], string> = {
-  starting: 'hollow', working: 'work', waiting: 'question', reported: 'file', failed: 'conflict', lost: 'conflict', unknown: 'unknown',
+  starting: 'hollow', working: 'work', waiting: 'question', idle: 'pause', reported: 'file', failed: 'conflict', lost: 'conflict', unknown: 'unknown',
 }
 const runIcons: Record<TeamRun['state'], string> = {
   starting: 'hollow', active: 'work', waiting: 'question', settled: 'flag', unknown: 'unknown',
 }
 const taskIcons: Record<TaskState, string> = {
-  blocked: 'conflict', 'needs-rework': 'rotate', 'awaiting-check': 'awaiting', working: 'work', paused: 'pause', ready: 'arrow', verified: 'verified',
+  blocked: 'conflict', 'needs-rework': 'rotate', 'awaiting-check': 'awaiting', working: 'work', paused: 'pause', ready: 'arrow', locked: 'lock', verified: 'verified',
 }
 
 const chip = (kind: string, state: string, icon: string, label: string) =>
   html`<span class="chip ${kind}-${state}">${glyph(icon)}${label}</span>`
 
 const startLabel = () => t('チームの案を見る', 'See the proposed team')
-const chatLabel = (member: Member | null, answer = false) => {
-  const name = member ? who(member) : t('進行役', 'Coordinator')
-  return answer ? t(`${name}のチャットで答える`, `Answer in ${name}’s chat`) : t(`${name}のチャットを開く`, `Open ${name}’s chat`)
+/** Orca cannot bring up one chat, so the button names what will really appear. */
+function openLabel(member: Member, answer = false) {
+  const name = member.seat === 'coordinator' ? t('進行役', 'the coordinator') : who(member)
+  if (member.opens === 'terminal') return answer ? t(`${name}のターミナルで答える`, `Answer in ${name}’s terminal`) : t(`${name}のターミナルを開く`, `Open ${name}’s terminal`)
+  return answer ? t(`${name}のワークスペースを開いて答える`, `Open ${name}’s workspace to answer`) : t(`${name}のワークスペースを開く`, `Open ${name}’s workspace`)
 }
 
 function next(board: Board): Markup {
@@ -42,7 +44,7 @@ function next(board: Board): Markup {
     <h1 id="next-step" tabindex="-1">${nextSentence(board)}</h1>
     ${action?.act === 'start' ? button('start', html`${startLabel()}${glyph('next')}`, { style: 'cta' }) : ''}
     ${action?.act === 'refresh' ? button('refresh', html`${glyph('rotate')}${t('更新する', 'Refresh')}`, { arg: 'next', style: 'quiet' }) : ''}
-    ${action?.act === 'open' ? button('open', html`${glyph('chat')}<span>${chatLabel(findMember(board, action.key), action.answer)}</span>`, { arg: action.key, style: owner === 'you' ? 'cta' : 'quiet' }) : ''}
+    ${action?.act === 'open' ? button('open', html`${glyph('show')}<span>${openLabel(findMember(board, action.key)!, action.answer)}</span>`, { arg: action.key, style: owner === 'you' ? 'cta' : 'quiet' }) : ''}
   </section>`
 }
 
@@ -58,7 +60,7 @@ function questions(board: Board, view: TeamView) {
       return html`<li class="ask">
         <p class="mini">${asker ? html`<b><bdi>${who(asker)}</bdi></b>` : t('質問した人は不明', 'Asked by an unknown member')}<span>${waited ? t(`${waited}前`, `${waited} ago`) : t('時刻不明', 'Time unknown')}</span></p>
         ${long(view.sections, 'question:' + question.id, question.text, 160)}
-        ${target ? button('open', html`${glyph('chat')}<span>${chatLabel(findMember(board, target), true)}</span>`, { arg: target, style: 'quiet' }) : ''}
+        ${target ? button('open', html`${glyph('show')}<span>${openLabel(findMember(board, target)!, true)}</span>`, { arg: target, style: 'quiet' }) : ''}
       </li>`
     })}</ul>
   </section>`
@@ -67,14 +69,15 @@ function questions(board: Board, view: TeamView) {
 function person(board: Board, member: Member, view: TeamView) {
   const title = member.task ?? (member.nodeId && titleOf(board, member.nodeId))
   const time = elapsed(member.since, view.now)
+  const resting = member.state === 'idle' && member.seat === 'coordinator'
   const model = member.model ?? t('モデル不明', 'Model unknown')
   const body = html`${svg(portrait(member.seat))}
-    <span class="who"><b><bdi>${who(member)}</bdi></b>${member.seat && member.name && seatName(member.seat) !== member.name ? html`<small>${seatName(member.seat)}</small>` : ''}</span>
-    ${member.openable ? html`<span class="go">${glyph('chat')}</span>` : ''}
+    <span class="who"><b><bdi>${who(member)}</bdi></b>${member.seat && who(member) !== seatName(member.seat) ? html`<small>${seatName(member.seat)}</small>` : ''}</span>
+    ${member.opens ? html`<span class="go">${glyph('show')}</span>` : ''}
     <span class="what"><bdi>${title ?? (member.seat === 'coordinator' ? t('チーム全体の進行', 'Runs the team') : t('担当タスク不明', 'Task unknown'))}</bdi></span>
-    <span class="how">${chip('member', member.state, memberIcons[member.state], memberState(member.state))}<small>${time ?? t('経過時間不明', 'Time unknown')}</small><small><bdi>${member.agent ? `${agentName(member.agent)} · ` : ''}${model}</bdi></small></span>
-    ${member.openable ? html`<span class="sr">${chatLabel(member)}</span>` : ''}`
-  return html`<li data-member="${member.key}" data-state="${member.state}">${member.openable
+    <span class="how">${resting ? chip('member', 'resting', 'clock', memberState(member)) : chip('member', member.state, memberIcons[member.state], memberState(member))}${time || !resting ? html`<small>${time ?? t('経過時間不明', 'Time unknown')}</small>` : ''}<small><bdi>${member.agent ? `${agentName(member.agent)} · ` : ''}${model}</bdi></small></span>
+    ${member.opens ? html`<span class="sr">${openLabel(member)}</span>` : ''}`
+  return html`<li data-member="${member.key}" data-state="${member.state}">${member.opens
     ? button('open', body, { arg: member.key, style: 'member' })
     : html`<div class="member">${body}</div>`}</li>`
 }
@@ -87,7 +90,7 @@ function lostLaunch(run: TeamRun, view: TeamView) {
       <p class="head">${t('チームが動いているかもしれません', 'A team may be running')}</p>
       <p>${t('起動を頼みましたが、Orca からの返事が届きませんでした。ワークスペースを開いて、進行役のチャットがあるか確かめてください。', 'A start was requested, but Orca’s answer never arrived. Open the workspace and look for a coordinator chat.')}</p>
       <div class="actions">
-        ${run.coordinator?.openable ? button('open', t('ワークスペースを開く', 'Open workspace'), { arg: run.coordinator.key, style: 'quiet' }) : ''}
+        ${run.coordinator?.opens ? button('open', t('ワークスペースを開く', 'Open workspace'), { arg: run.coordinator.key, style: 'quiet' }) : ''}
         ${button('refresh', t('最新の状態を見る', 'Refresh'), { arg: 'launch', style: 'quiet' })}
       </div>
       ${confirming
@@ -130,7 +133,9 @@ function noTeam(board: Board) {
 const meter = (label: string, done: number, total: number, level: string) =>
   html`<div class="meter ${level}"><span>${label}</span><b>${done}<small> / ${total}</small></b><progress max="${Math.max(total, 1)}" value="${done}" aria-label="${label}"></progress></div>`
 
-const groupNote = (state: TaskState) => state === 'awaiting-check'
+const groupNote = (state: TaskState) => state === 'locked'
+  ? html`<p class="mini pad">${t('前のタスクが終わると着手できます。いま対応することはありません。', 'These can start once earlier tasks are done. Nothing to do now.')}</p>`
+  : state === 'awaiting-check'
   ? html`<p class="mini pad">${t('実装は終わっていますが、まだ検証に合格していません。', 'The work is built but has not passed its check yet.')}</p>`
   : ''
 
@@ -155,7 +160,7 @@ function plan(board: Board, view: TeamView) {
     ${progress
       ? html`<div class="meters">${meter(t('実装済み', 'Built'), progress.implemented, progress.executable, 'built')}${meter(t('検証済み', 'Verified'), progress.verified, progress.primary, 'verified')}</div>`
       : html`<p class="mini pad">${t('進み具合を確認できません。', 'Progress is unknown.')}</p>`}
-    ${groups(project.tasks).map(({ state, tasks }) => section(view.sections, 'tasks:' + state, state === 'ready' ? tasks.length < 6 : state !== 'verified',
+    ${groups(project.tasks).map(({ state, tasks }) => section(view.sections, 'tasks:' + state, state === 'ready' ? tasks.length < 6 : state !== 'verified' && state !== 'locked',
       html`<span class="label task-${state}">${glyph(taskIcons[state])}${taskState(state)}</span><span class="count">${tasks.length}</span>`,
       html`${groupNote(state)}<ul>${tasks.map(row)}</ul>`))}
     ${project.tasksOmitted ? html`<p class="mini pad">${t(`ほかに${project.tasksOmitted}件のタスクがあります。`, `${project.tasksOmitted} more tasks are not listed.`)}</p>` : ''}
@@ -192,7 +197,7 @@ export function teamView(board: Board, view: TeamView): Markup {
     ${problems(board)}
     ${questions(board, view)}
     ${running.length ? running.map((run) => team(board, run, view)) : noTeam(board)}
-    ${board.unlinkedRuns ? html`<p class="mini pad">${t(`どのワークスペースのものか分からないチームが、ほかに${board.unlinkedRuns}件あります。`, `${board.unlinkedRuns} more ${board.unlinkedRuns === 1 ? 'team' : 'teams'} could not be matched to a workspace.`)}</p>` : ''}
+    ${/* null means Orca was not readable, which its own notice explains. */ board.unlinkedRuns ? html`<p class="mini pad">${t(`どのワークスペースのものか分からないチームが、ほかに${board.unlinkedRuns}件あります。`, `${board.unlinkedRuns} more ${board.unlinkedRuns === 1 ? 'team' : 'teams'} could not be matched to a workspace.`)}</p>` : ''}
     ${plan(board, view)}
     ${earlier(board, view)}`
 }

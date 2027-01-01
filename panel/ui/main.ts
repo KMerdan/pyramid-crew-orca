@@ -1,7 +1,7 @@
 import type { Board, CrewEvents, CrewRequests } from '../protocol.ts'
 import { logo } from './art.ts'
 import { button, glyph, html, svg, type Markup, type Sections } from './markup.ts'
-import { live, nextSentence, planProblem, screen, titleOf } from './model.ts'
+import { findMember, live, nextSentence, planProblem, screen, titleOf, who } from './model.ts'
 import { startView, type Start } from './start.ts'
 import { notice, teamView } from './team.ts'
 import { clock, locale, problem, refusal, setLanguage, t } from './words.ts'
@@ -31,6 +31,11 @@ let proposalTurn = 0
 let recheck = false
 let dismiss: { id: string; sending: boolean } | null = null
 let message: { tone: 'info' | 'warn'; text: string } | null = null
+/**
+ * Which chat to select in the workspace that was just opened. It survives the one
+ * switch it caused, and no other. name is null for the coordinator.
+ */
+let guide: { name: string | null; chat: string | null; until: number } | null = null
 const sections: Sections = new Map()
 
 function request<K extends keyof CrewRequests>(name: K, input: CrewRequests[K]['input'], options: { signal?: AbortSignal; timeoutMs?: number } = {}) {
@@ -92,6 +97,13 @@ function content(): Markup {
   }
 }
 
+function guidance({ name, chat }: NonNullable<typeof guide>) {
+  const whose = name ?? t('進行役', 'the coordinator')
+  return html`<p class="guide">${glyph('chat')}<span>${chat
+    ? html`${t(`${whose}のワークスペースを開きました。Orca で次のチャットを選んでください。`, `The workspace of ${whose} is open. Select this chat in Orca:`)}<b><bdi>${chat}</bdi></b>`
+    : t(`${whose}のワークスペースを開きました。Orca で${whose}のチャットを探してください。`, `The workspace of ${whose} is open. Look for its chat in Orca.`)}</span>${button('guide-close', html`${glyph('close')}<span class="sr">${t('案内を閉じる', 'Close this hint')}</span>`)}</p>`
+}
+
 let announced = ''
 let states = new Map<string, string>()
 
@@ -107,7 +119,7 @@ function render() {
     </div>
     ${workspace ? html`<p class="place"><b title="${workspace.name}"><bdi>${workspace.name}</bdi></b><span title="${workspace.branch}">${glyph('fork')}<bdi>${workspace.branch}</bdi></span></p>` : ''}
     ${stale ? html`<div class="stale">${glyph('clock')}<p><b>${t('最新の状態ではありません', 'This is not the latest state')}</b>${t(`${clock(board!.observedAt)} 時点の内容です。その後の変化は反映されていません。`, `Shown as of ${clock(board!.observedAt)}. Later changes are missing.`)}</p>${button('refresh', t('更新', 'Refresh'), { arg: 'stale', style: 'quiet' })}</div>` : ''}`)
-  paint(flash, message && html`<p class="${message.tone}">${glyph(message.tone === 'warn' ? 'conflict' : 'check')}<span>${message.text}</span></p>` || '')
+  paint(flash, html`${message && html`<p class="${message.tone}">${glyph(message.tone === 'warn' ? 'conflict' : 'check')}<span>${message.text}</span></p>`}${guide && guidance(guide)}`)
   paint(main, showStart && start && board ? startView(start, sections, (id) => titleOf(board!, id)) : content())
   main.setAttribute('aria-busy', String(!board && !failed))
   paint(foot, board?.workspace ? html`<span>${glyph('clock')}${t(`${clock(board.observedAt)} に確認`, `Checked at ${clock(board.observedAt)}`)}</span>` : '')
@@ -188,6 +200,8 @@ function switchWorkspace(id: string | null) {
   if (id === scope) return void refresh()
   scope = id
   epoch++
+  if (guide && Date.now() > guide.until) guide = null
+  if (guide) guide.until = 0
   reading.abort()
   reading = new AbortController()
   loading = false
@@ -206,11 +220,11 @@ function openStart() {
     void loadProposal()
     void loadAgents()
   }
-  show()
+  enter()
 }
 
 /** A new screen starts at its top with the focus on its title. */
-function show() {
+function enter() {
   render()
   window.scrollTo(0, 0)
   main.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
@@ -279,7 +293,7 @@ async function launch() {
   if (outcome === 'launched') {
     leaveStart()
     message = { tone: 'info', text: t('チームを始めました。まず進行役が計画を読みます。', 'The team has started. The coordinator reads the plan first.') }
-    show()
+    enter()
     void refresh()
     return
   }
@@ -292,16 +306,20 @@ async function launch() {
 
 // ---- actions
 
-async function openChat(key: string) {
+async function show(key: string) {
+  const member = board && findMember(board, key)
+  if (!member) return
+  guide = null
   const turn = epoch
-  let opened = false
+  let shown: CrewRequests['crew.open']['output']['shown'] = null
   try {
-    opened = (await request('crew.open', { key }, { signal: reading.signal })).opened
+    // Not aborted: opening another workspace is itself a switch.
+    shown = (await request('crew.open', { key })).shown
   } catch {
     // Same advice either way.
   }
-  if (turn !== epoch || opened) return
-  message = { tone: 'warn', text: t('チャットを開けませんでした。すでに閉じられている可能性があります。', 'The chat could not be opened. It may already be closed.') }
+  if (shown === 'workspace' && epoch - turn < 2) guide = { name: member.seat === 'coordinator' ? null : who(member), chat: member.chat, until: epoch === turn ? Date.now() + 5000 : 0 }
+  if (shown === null && turn === epoch) message = { tone: 'warn', text: t('開けませんでした。すでに閉じられている可能性があります。', 'It could not be opened. It may already be closed.') }
   render()
 }
 
@@ -339,12 +357,16 @@ const actions: Record<string, (arg: string) => void> = {
     render()
     void orca.storage.set(LANGUAGE, locale()).catch(() => {}) // The switch still works for this view.
   },
-  open: (key) => void openChat(key),
+  open: (key) => void show(key),
+  'guide-close'() {
+    guide = null
+    render()
+  },
   start: openStart,
   team() {
     showStart = false
     if (start?.launch !== 'sending' && start?.launch !== 'uncertain') leaveStart()
-    show()
+    enter()
   },
   proposal: () => void loadProposal(),
   agents() {

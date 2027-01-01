@@ -33,7 +33,7 @@ const sim = {
     'crew.agents': () => ({ agents }),
     'crew.proposal': ({ slots }) => proposal(slots),
     'crew.launch': () => launched,
-    'crew.open': () => ({ opened: true }),
+    'crew.open': () => ({ shown: 'terminal' }),
     'crew.dismiss': () => ({ dismissed: true }),
   } as { [K in Name]: (input: CrewRequests[K]['input']) => unknown },
   count: (name: Name) => sim.calls.filter((call) => call.name === name).length,

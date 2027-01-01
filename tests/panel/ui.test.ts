@@ -22,7 +22,7 @@ test('each empty state has its own screen, and a readable half is always shown',
 test('reported and waiting for a check never read as verified', () => {
   for (const language of ['ja', 'en'] as const) {
     setLanguage(language)
-    assert.match(memberState('reported'), language === 'ja' ? /未検証/ : /not yet checked/)
+    assert.match(memberState({ state: 'reported', seat: null }), language === 'ja' ? /未検証/ : /not yet checked/)
     assert.notEqual(taskState('awaiting-check'), taskState('verified'))
   }
   setLanguage('ja')
@@ -146,4 +146,35 @@ test('warns only about an agent that cannot use the recorded models', () => {
     slots: 3, proposal, agents: [{ id: agent, name: agent, isDefault: true, models: [] }], agent, picked: true, model: null, launch: 'idle',
   }, new Map(), () => null).value.includes('class="caution"')
   assert.deepEqual(['claude', 'claude-agent-teams', 'codex'].map(warned), [false, false, true])
+})
+
+test('idle is rest for a coordinator and a missing report for a worker', () => {
+  assert.equal(memberState({ state: 'idle', seat: 'coordinator' }), 'チームの報告待ち')
+  for (const seat of ['builder', null] as const) assert.equal(memberState({ state: 'idle', seat }), '報告なしで停止')
+  const page = draw('idle')
+  assert.match(page, /member-resting/)
+  assert.doesNotMatch(page, /返答待ち|未回答の質問/)
+})
+
+test('locked tasks are folded, neutral and apart from blocked ones', () => {
+  const page = draw('working')
+  assert.match(page, /data-section="tasks:blocked" open/)
+  assert.match(page, /data-section="tasks:locked" >/)
+  assert.notEqual(taskState('locked'), taskState('blocked'))
+})
+
+test('buttons name what Orca really shows', () => {
+  const page = draw('idle')
+  assert.match(page, /ミナトのターミナルを開く/)
+  assert.match(page, /ソラのワークスペースを開く/)
+  assert.doesNotMatch(Object.keys(scenes).filter((scene) => scene !== 'hostile').map(draw).join(''), /チャットを開く|チャットで答える/)
+  const board = scenes.working()
+  // The reader's name for it is English. The seat is what the owner knows.
+  board.runs[0].coordinator!.name = 'Coordinator'
+  assert.doesNotMatch(teamView(board, { sections: new Map(), now: Date.now(), dismiss: null }).value, /Coordinator/)
+})
+
+test('an unknown number of other teams is never shown as a number', () => {
+  const board = { ...scenes.working(), unlinkedRuns: null }
+  assert.doesNotMatch(teamView(board, { sections: new Map(), now: Date.now(), dismiss: null }).value, /null|分からないチーム/)
 })

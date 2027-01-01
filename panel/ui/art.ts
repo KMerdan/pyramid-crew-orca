@@ -24,6 +24,9 @@ const paths: Record<string, string> = {
   work: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5L3.5 17.2a2 2 0 0 0 3 3l5.8-5.7a4 4 0 0 0 5-5.3L14.8 11.7 12.3 9.2Z"/>',
   chat: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/>',
   question: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8m0 2.8v.1"/>',
+  show: '<path d="M13 4h7v7m0-7-9 9M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
   unknown: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M8 12h8"/>',
   awaiting: '<circle cx="12" cy="12" r="9" stroke-dasharray="4 3.1"/><path d="M12 7.5V12l3 2"/>',
   // The only filled icon: accepted work.
