@@ -87,6 +87,8 @@ export interface TeamRun {
   members: Member[]
   questions: Question[]
   createdAt: number | null
+  /** A launch without a Run that only the owner can settle. id is then the launch ID. */
+  dismissable: boolean
 }
 
 export interface NextStep {
@@ -165,6 +167,8 @@ export interface CrewRequests {
   'crew.open': { input: { key: string }; output: { opened: boolean } }
   'crew.agents': { input: null; output: { agents: AgentChoice[] } }
   'crew.proposal': { input: { slots: number }; output: Proposal | Refusal }
+  /** The owner looked and no team is running. Refused once the launch has a Run. */
+  'crew.dismiss': { input: { launchId: string }; output: { dismissed: boolean } }
   'crew.launch': { input: { proposalId: string; slots: number; agent: string; model: string | null }; output: LaunchReply }
 }
 

@@ -44,7 +44,11 @@ export interface LaunchRecord {
   nodes: string[]
   agent: string
   model: string | null
-  status: 'starting' | 'launched' | 'uncertain'
+  /**
+   * failed: Orca refused before anything started. dismissed: the owner checked
+   * and no team is running. Neither ever counts as a team.
+   */
+  status: 'starting' | 'launched' | 'uncertain' | 'failed' | 'dismissed'
   sessionId: string | null
   at: number
 }
@@ -76,7 +80,11 @@ export interface StarterDeps {
   cli: OrcaCli
   readCore(root: string, slots: number): Promise<CoreReading>
   store: LaunchStore
-  /** True while a team tied to this workspace has not settled, or when that is unknown. */
+  /**
+   * The only judge of whether an earlier team blocks a new one. True for a
+   * starting or uncertain record, for a launched one whose Run has not settled
+   * or not appeared yet, and when that cannot be read.
+   */
   teamRunning(workspace: LocalWorkspace): Promise<boolean>
   /** Folder with the packaged pyramid-crew SKILL.md and its references. */
   skillDir: string
