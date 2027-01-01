@@ -9,7 +9,7 @@ import { startView } from '../../panel/ui/start.ts'
 import { createStarter } from '../../panel/start/index.ts'
 import type { CoreFacts } from '../../panel/facts.ts'
 import { icon, logo } from '../../panel/ui/art.ts'
-import type { NextStep, Problem, Proposal, RefusalCode, TaskRow } from '../../panel/protocol.ts'
+import type { NextStep, Problem, Proposal, RefusalCode, TaskRow, TeamRun } from '../../panel/protocol.ts'
 
 const draw = (scene: string) => teamView(scenes[scene](), { sections: new Map(), now: Date.now(), dismiss: null }).value
 
@@ -278,4 +278,15 @@ test('a blocked task that a chat holds is called stuck', () => {
   const blocked = board.project.tasks.find((row) => row.state === 'blocked')!
   board.next = { code: 'reconcile', owner: 'you', member: null, nodes: [blocked.id] }
   assert.match(nextSentence(board), /止まっています。担当しているチャット/)
+})
+
+test('an unread team that was not started here is never told to be closed', () => {
+  const page = (state: TeamRun['state']) => {
+    const board = scenes.stalled()
+    board.runs = [{ ...board.runs[0], state, link: 'workers', launchId: null, dismissable: false }]
+    return teamView(board, { sections: new Map(), now: Date.now(), dismiss: null }).value
+  }
+  assert.match(page('unknown'), /動いているか確認できません/)
+  assert.doesNotMatch(page('unknown'), /閉じてください/)
+  assert.match(page('stalled'), /進行役のチャットを閉じてください/)
 })

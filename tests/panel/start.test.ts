@@ -225,6 +225,9 @@ test('shows the recorded model per stage and keeps unknown as null', async () =>
   const ask = unknown.prompt.indexOf('Ask the owner now, once, which model')
   assert.ok(ask > 0 && ask < unknown.prompt.indexOf('Claim the tasks'))
   assert.doesNotMatch(known.prompt, /Ask the owner now/)
+  // worker-start wants Orca's IDs, and a recorded name such as "sonnet" is none.
+  assert.match(known.prompt, /`model_policy\.resolved`/)
+  assert.doesNotMatch(unknown.prompt, /model_policy/)
   const noStage = await proposed(single(task('T01', undefined, { stage: null })))
   assert.deepEqual([noStage.seats[0].stage, noStage.seats[0].model], [null, null])
   assert.ok(noStage.warnings.includes('models-unknown'))
