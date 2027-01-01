@@ -8,7 +8,7 @@ import { teamView } from '../../panel/ui/team.ts'
 import { startView } from '../../panel/ui/start.ts'
 import { createStarter } from '../../panel/start/index.ts'
 import type { CoreFacts } from '../../panel/facts.ts'
-import { icon } from '../../panel/ui/art.ts'
+import { icon, logo } from '../../panel/ui/art.ts'
 import type { NextStep, Problem, Proposal, RefusalCode, TaskRow } from '../../panel/protocol.ts'
 
 const draw = (scene: string) => teamView(scenes[scene](), { sections: new Map(), now: Date.now(), dismiss: null }).value
@@ -199,7 +199,7 @@ test('not knowing is never shown as nothing to do', () => {
 test('an archived plan is over, not complete', () => {
   const page = draw('archived')
   assert.match(focus('archived'), /もう動いていません/)
-  assert.doesNotMatch(page, /完了しました|owner-none/)
+  assert.doesNotMatch(page, /完了しました|対応は不要|owner-none/)
   assert.ok(!focus('archived').includes(icon('check')))
   assert.equal(nextAction(scenes.archived()), null)
   assert.doesNotMatch(page, /data-act="start"/)
@@ -231,4 +231,9 @@ test('only a build has members who join after it', () => {
   assert.match(page(proposal(3)), /実装のあとに加わる/)
   assert.match(page(checkProposal()), /あとから加わる/)
   assert.doesNotMatch(page(checkProposal()), /実装のあと/)
+})
+
+test('the header wears the mark of Crew, not the pyramid of Monitor', () => {
+  assert.equal(logo.split('<path').length - 1, 2)   // one layer, and the two chevrons
+  assert.doesNotMatch(logo, /#/)                    // colours come from the theme
 })
