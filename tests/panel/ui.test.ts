@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { scenes, hostile } from '../../dev/sample.ts'
+import { checkProposal, hostile, proposal, scenes } from '../../dev/sample.ts'
 import { html, long } from '../../panel/ui/markup.ts'
-import { answerKey, canStart, groups, live, nextAction, nextOwner, nextSentence, ordered, screen } from '../../panel/ui/model.ts'
+import { answerKey, canStart, groups, live, nextAction, nextOwner, nextSentence, ordered, screen, turn } from '../../panel/ui/model.ts'
 import { elapsed, memberState, problem, refusal, setLanguage, taskState } from '../../panel/ui/words.ts'
 import { teamView } from '../../panel/ui/team.ts'
 import { startView } from '../../panel/ui/start.ts'
 import { createStarter } from '../../panel/start/index.ts'
 import type { CoreFacts } from '../../panel/facts.ts'
+import { icon } from '../../panel/ui/art.ts'
 import type { NextStep, Problem, Proposal, RefusalCode, TaskRow } from '../../panel/protocol.ts'
 
 const draw = (scene: string) => teamView(scenes[scene](), { sections: new Map(), now: Date.now(), dismiss: null }).value
@@ -49,7 +50,7 @@ test('elapsed time', () => {
 })
 
 test('every next step has a sentence and an owner without codes or IDs', () => {
-  const codes: NextStep['code'][] = ['answer-question', 'wait-for-team', 'review-report', 'reconcile', 'run-check', 'start-team', 'resolve-blocker', 'confirm-close', 'complete', 'no-plan', 'unknown']
+  const codes: NextStep['code'][] = ['answer-question', 'wait-for-team', 'review-report', 'reconcile', 'run-check', 'start-team', 'resolve-blocker', 'confirm-close', 'complete', 'plan-ended', 'no-plan', 'unknown']
   for (const language of ['ja', 'en'] as const) {
     setLanguage(language)
     for (const code of codes) for (const owner of ['you', 'coordinator', 'member', 'none'] as const) for (const known of [true, false]) {
@@ -112,26 +113,26 @@ test('real proposals of the starter are drawn completely', async () => {
     root: '/work', runtime: '/core', context: { id: 'c', planId: 'p', planRevision: 1, graphVersion: 1 },
     lifecycle: 'active', title: 'Plan', goal: null, progress: { implemented: 0, executable: 3, verified: 0, primary: 3 },
     tasks: [...work, gate], groups: [{ ids: ['T01', 'T02'], joinGate: 'G01', isolation: 'separate-worktrees' }],
-    serial: [], pendingAudits: ['G01'], closureReady: false, models: null, ...over,
+    serial: [], pendingAudits: ['G01'], checkable: [], blockers: [], closureReady: false, models: null, ...over,
   })
   const plans = [
     facts({}),
     facts({ tasks: [work[0], gate], groups: [], serial: ['T01'], models: { host: 'codex', roles: { plan: 'a', execute: 'b', check: 'c', advise: 'd' } } }),
     facts({ tasks: [row('T01', 'contract', 'plan'), gate], groups: [], serial: ['T01'] }),
     facts({ tasks: [row('T01', 'research', 'advise'), gate], groups: [], serial: ['T01'] }),
-    facts({ tasks: [{ ...work[0], state: 'awaiting-check' }, { ...gate, state: 'ready' }], groups: [], serial: ['G01'] }),
+    facts({ tasks: [{ ...work[0], state: 'awaiting-check' }, { ...gate, state: 'ready' }], groups: [], serial: [], checkable: [{ id: 'T01', title: 'Title of T01', kind: 'implementation' }] }),
   ]
   for (const core of plans) {
     const starter = createStarter({
       cli: async () => ({ agents: [] }), readCore: async () => ({ state: 'ready', facts: core }),
-      store: { list: async () => [], put: async () => {} }, teamRunning: async () => false, skillDir: '/skill', now: () => 0,
+      store: { list: async () => [], put: async () => {} }, teamRunning: async () => false, pluginDir: '/plugin', now: () => 0,
     })
     const proposal = await starter.propose({ id: 'w', name: 'w', branch: 'main', path: '/work', isLocal: true }, 3)
     assert.equal(proposal.status, 'proposal', JSON.stringify(proposal))
     const page = startView({ slots: 3, proposal, agents: [{ id: 'codex', name: 'Codex', isDefault: true, models: [] }], agent: 'codex', picked: false, model: null, launch: 'idle' }, new Map(), () => null).value
     const [before, after] = [page.slice(0, page.indexOf('<pre')), page.slice(page.indexOf('</pre>'))]
     assert.match(before, /Title of/)
-    assert.doesNotMatch(before + after, /undefined|null|NaN|<b><\/b>|<bdi><\/bdi>|\/skill|\/work/)
+    assert.doesNotMatch(before + after, /undefined|null|NaN|<b><\/b>|<bdi><\/bdi>|\/plugin|\/work/)
     assert.ok(proposal.status === 'proposal' && before.split('class="bot').length - 1 === proposal.seats.length)
   }
 })
@@ -177,4 +178,57 @@ test('buttons name what Orca really shows', () => {
 test('an unknown number of other teams is never shown as a number', () => {
   const board = { ...scenes.working(), unlinkedRuns: null }
   assert.doesNotMatch(teamView(board, { sections: new Map(), now: Date.now(), dismiss: null }).value, /null|分からないチーム/)
+})
+
+const focus = (scene: string) => draw(scene).match(/<section class="focus.*?<\/section>/s)![0]
+
+test('not knowing is never shown as nothing to do', () => {
+  for (const scene of ['unreachable', 'partial']) {
+    assert.equal(turn(scenes[scene]()), 'unclear', scene)
+    const card = focus(scene)
+    assert.match(card, /owner-unclear/)
+    assert.match(card, /確認できません/)
+    assert.doesNotMatch(card, /対応は不要|owner-none/)
+    assert.ok(card.includes(icon('unknown')) && !card.includes(icon('check')))
+  }
+  // Its sentence asks the owner to look, so it is the owner's turn.
+  assert.equal(turn(scenes.uncertain()), 'you')
+  assert.match(focus('complete'), /owner-none/)
+})
+
+test('an archived plan is over, not complete', () => {
+  const page = draw('archived')
+  assert.match(focus('archived'), /もう動いていません/)
+  assert.doesNotMatch(page, /完了しました|owner-none/)
+  assert.ok(!focus('archived').includes(icon('check')))
+  assert.equal(nextAction(scenes.archived()), null)
+  assert.doesNotMatch(page, /data-act="start"/)
+})
+
+test('a check is ready without a claim that anything was built', () => {
+  assert.equal(nextSentence(scenes.check()), '「100件の取り込みを通しで確かめる」を検証できます。')
+  assert.equal(nextSentence(scenes['check-outcome']()), '次の検証を始められます。')
+  for (const scene of ['check', 'check-outcome']) assert.deepEqual(nextAction(scenes[scene]()), { act: 'start' })
+})
+
+test('a task that someone holds is not called unfinished, and no team is offered for it', () => {
+  const board = scenes.taken()
+  assert.match(nextSentence(board), /担当がいます。作業中かもしれない/)
+  assert.equal(canStart(board), false)
+  assert.doesNotMatch(draw('taken'), /途中の作業|data-act="start"/)
+  const paused = { ...board, project: { ...board.project, tasks: board.project.tasks.map((task) => ({ ...task, state: 'paused' as const, claimed: false })) } }
+  assert.match(nextSentence(paused), /一時停止中/)
+})
+
+test('a stopped team without a known member is still a stopped team', () => {
+  const board = scenes.stalled()
+  board.next = { code: 'reconcile', owner: 'you', member: null, nodes: [] }
+  assert.match(nextSentence(board), /チームが止まっています/)
+})
+
+test('only a build has members who join after it', () => {
+  const page = (proposal: Proposal) => startView({ slots: 2, proposal, agents: [], agent: null, picked: false, model: null, launch: 'idle' }, new Map(), () => null).value
+  assert.match(page(proposal(3)), /実装のあとに加わる/)
+  assert.match(page(checkProposal()), /あとから加わる/)
+  assert.doesNotMatch(page(checkProposal()), /実装のあと/)
 })

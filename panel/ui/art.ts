@@ -1,5 +1,5 @@
 // Static SVG only. Never put project text in here.
-// Icons, logo and robots come from Pyramid Monitor (same owner, Apache-2.0).
+// Icons and robots come from Pyramid Monitor (same owner, Apache-2.0). The logo is Crew's own.
 import type { SeatName } from '../protocol.ts'
 
 const paths: Record<string, string> = {
@@ -34,7 +34,8 @@ const paths: Record<string, string> = {
 }
 export const icon = (name: string) =>
   `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24">${paths[name]}</svg>`
-export const logo = `<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M15 1 7.5 13.4 15 16.6 22.5 13.4Z" fill="#6df2de"/><path d="M15 1v15.6l7.5-3.2Z" fill="#3dbcd6"/><path d="M6.4 16 15 20l8.6-4 2.4 4.2L15 25 4 20.2Z" fill="#64baff"/><path d="M15 20v5l11-4.8-2.4-4.2Z" fill="#5381e6"/><path d="m3 22.7 12 5 12-5 1.8 3.2L15 30 1.2 25.9Z" fill="#9486ff"/></svg>`
+/** The mark of marketplace/icon.png without its tile, so it can take the colour of the theme. */
+export const logo = '<svg aria-hidden="true" viewBox="40 43 176 176"><path d="m128 50 78 44-78 44-78-44Z" fill="currentColor"/><path d="m50 128 78 44 78-44M50 161l78 44 78-44" fill="none" stroke="currentColor" stroke-width="14"/></svg>'
 
 const badges = {
   hub: '<circle cx="32" cy="17" r="2.6"/><path d="M29.6 15.8 24 13m10.4 2.8L40 13m-8 6.6V23"/>',

@@ -53,7 +53,7 @@ function plan(proposal: Proposal, sections: Sections) {
       ${seats(now, proposal)}
     </section>
     ${later.length ? html`<section class="block later">
-      <h2>${t('実装のあとに加わるメンバー', 'Who joins after the build')}<span class="count">${t(`${later.length}人`, String(later.length))}</span></h2>
+      <h2>${proposal.kind === 'build' ? t('実装のあとに加わるメンバー', 'Who joins after the build') : t('あとから加わるメンバー', 'Who joins later')}<span class="count">${t(`${later.length}人`, String(later.length))}</span></h2>
       <p class="mini">${t(`同時に動くのは、進行役を含めて最大${proposal.slots}人です。`, `At most ${proposal.slots} work at once, coordinator included.`)}</p>
       ${seats(later, proposal)}
     </section>` : ''}
