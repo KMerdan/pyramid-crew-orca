@@ -1,0 +1,171 @@
+# Pyramid Crew サイドバー
+
+**日本語** · [English](#english) · [简体中文](#简体中文)
+
+サイドバーはプラグイン0.4.0以降にあります。できること、必要なもの、アクセス権は[README](../README.md#サイドバー)を見てください。`.crew.json` エディターの説明は[別のページ](collaboration.md)（英語）です。
+
+## 最初のチームを始める
+
+1. Orcaで、計画のあるGit作業ツリーを開きます。計画がなければ、エージェントのチャットでPyramid Taskに作成を頼みます。
+2. 右サイドバーで **Pyramid Crew** を選びます。コマンドなら `orca plugin open kmerdan.pyramid-crew-view` です。
+3. 着手できるタスクがあれば、チームの案を開きます。同時に動く人数を、進行役を含めて2〜4人から選びます。
+4. 担当、注意点、進行役への指示の全文を読みます。エージェントと、必要ならモデルを選んで開始します。
+5. 進行役のチャットが開きます。質問への返答や方針の変更は、そのチャットで行います。
+
+Pyramid Taskは、Claude CodeまたはCodexのプラグインとして入っていれば自動で見つかります。別の場所にある場合は、OrcaのPyramid Crewの設定で指定します。Pythonの場所も同じ設定で変えられます。
+
+## 状態の読み方
+
+| 状態 | 意味 |
+| --- | --- |
+| 報告済み | 担当が終わったと伝えました。まだ誰も確かめていません。 |
+| 実装済み・検証待ち | 計画上は実装が終わりました。検証には合格していません。 |
+| 検証済み | Pyramid Taskの検証に合格しました。 |
+| 前のタスクの完了待ち | 順番を待っているだけです。対応は要りません。 |
+| 止まっている | 誰かが原因を取り除く必要があります。 |
+| 進行役がチームの報告待ち | 正常です。報告や質問が届くと、Orcaが進行役を起こします。 |
+| 報告なしで停止 | 担当が報告せずに手を止めました。ほかに誰も動いていなければ、チャットを読んで続け方を決めてください。 |
+| 不明 | 確認できませんでした。終わったという意味でも、ゼロという意味でもありません。 |
+
+表示は、開いている間だけ更新されます。Orcaから変化の通知が来たときと、約20秒ごとです。古い内容が残っているときは、その旨が表示されます。
+
+## チームを開始できないとき
+
+次の場合、プラグインは何も開始しません。
+
+- チームがすでに動いているか、動いていないと確認できない。
+- 引き受けたまま、または一時停止中のタスクがある。前のチャットで続けるか手放すかを決めます。
+- 着手できるタスクがない、または計画が完了している。
+- 案を見ている間に計画が変わった。新しい案を確認します。
+- 選んだエージェントを使えない。
+
+**Orcaの返事が届かなかったとき**　チームが動いている可能性があります。自動では再試行しません。ワークスペースを開いて進行役のチャットを探してください。ないと確かめた場合だけ、開始の記録を消します。記録を消しても、動いているチームは止まりません。
+
+**進行役がすぐ止まったとき**　ほかの担当を呼ぶ前に止まった理由は、進行役のチャットで確認します。記録を消して新しいチームを始める場合は、元のチャットを続けないでください。同じ作業が二重に進みます。
+
+## 情報が欠けているとき
+
+- **計画が出ない:** Pyramid Taskの版、Pythonの版、設定した場所を確かめます。読めない計画は、ないものとして扱いません。
+- **チームが出ない:** ここから開始したチームと、このワークスペースかその直下の子ワークスペースに担当がいるチームだけを表示します。
+- **ほかのチームの件数だけが出る:** どのワークスペースのものか分からないチームです。別のワークスペースのチームは、件数にも含めません。
+- **モデルが不明:** 計画に記録がありません。開始すると、進行役がどれを使うか質問します。
+
+## 保存する情報
+
+プラグインの保存領域には、表示言語と開始の記録だけを保存します。記録に含まれるのは、ワークスペースのID（場所を含みます）、計画とタスクのID、選んだエージェントとモデル、チャットのID、時刻、結果です。プロジェクトには書き込みません。開始後のチームは通常のエージェントなので、タスクに応じてファイルを変更します。
+
+---
+
+# English
+
+[日本語](#pyramid-crew-サイドバー) · **English** · [简体中文](#简体中文)
+
+The sidebar is part of plugin version 0.4.0 and later. For what it offers, what it needs and its access, see the [README](../README.en.md#sidebar). The `.crew.json` editor has [its own page](collaboration.md).
+
+## Start your first team
+
+1. In Orca, open a Git worktree that has a plan. If there is none, ask Pyramid Task for one in an agent chat.
+2. Choose **Pyramid Crew** in the right sidebar, or run `orca plugin open kmerdan.pyramid-crew-view`.
+3. When a task is ready, open the proposed team. Choose how many work at once, from two to four, coordinator included.
+4. Read the seats, the notes and the full instructions for the coordinator. Choose an agent, and a model if you want, then start.
+5. The coordinator’s chat opens. Answer its questions and change direction there.
+
+Pyramid Task is found by itself when it is installed as a Claude Code or Codex plugin. If it is elsewhere, set its folder in Orca’s settings for Pyramid Crew. You can set the location of Python there too.
+
+## Read the states
+
+| State | Meaning |
+| --- | --- |
+| Reported | The member said that it is done. Nobody has checked it yet. |
+| Built, waiting for its check | The plan records the work as built. It has not passed its check. |
+| Verified | It passed its Pyramid Task check. |
+| Waiting for earlier tasks | It only waits its turn. You need to do nothing. |
+| Blocked | Somebody has to remove the cause. |
+| Coordinator waiting for its team | This is normal. Orca wakes it for a report or a question. |
+| Stopped without a report | The member ended its turn without reporting. If nobody else works either, read its chat and decide how to go on. |
+| Unknown | It could not be read. This does not mean finished, and it does not mean zero. |
+
+The sidebar updates only while it is open: when Orca signals a change, and about every 20 seconds. If it still shows older content, it says so.
+
+## When a team cannot start
+
+In these cases the plugin starts nothing.
+
+- A team is already running, or that cannot be ruled out.
+- A task is still claimed or paused. Continue or release it in its earlier chat.
+- No task is ready, or the plan is complete.
+- The plan changed while you read the proposal. Review the new one.
+- The chosen agent is not available.
+
+**Orca’s answer never arrived** · A team may be running. The plugin does not try again by itself. Open the workspace and look for a coordinator chat. Clear the record of the start only when you are sure there is none. Clearing it does not stop a running team.
+
+**The coordinator stopped at once** · Its chat should say why it stopped before it brought anyone in. If you clear the record and start a new team, do not continue the old chat. The same work would be done twice.
+
+## When something is missing
+
+- **No plan:** Check the versions of Pyramid Task and Python, and the folders you set. A plan that cannot be read is never treated as absent.
+- **No team:** Only teams started here, and teams with a member in this workspace or one directly below it, are shown.
+- **Only a number of other teams:** Nothing tells which workspace they belong to. Teams of other workspaces are not in that number.
+- **Unknown models:** The plan has no record of them. After the start, the coordinator asks which ones to use.
+
+## What is stored
+
+The plugin’s own storage holds the display language and a record of each start: the workspace ID (which includes its location), plan and task IDs, the chosen agent and model, the chat ID, the time and the result. Nothing is written to your project. Once started, the team consists of ordinary agents, and they change files as their tasks require.
+
+---
+
+# 简体中文
+
+[日本語](#pyramid-crew-サイドバー) · [English](#english) · **简体中文**
+
+侧边栏从插件 0.4.0 版开始提供。功能、使用条件和访问权限见 [README](../README.zh-CN.md#侧边栏)。`.crew.json` 编辑器有[单独的说明](collaboration.md)（英文）。界面语言为日文和英文。
+
+## 启动第一个团队
+
+1. 在 Orca 中打开一个有计划的 Git 工作树。如果还没有计划，请在 Agent 聊天里让 Pyramid Task 制定。
+2. 在右侧边栏选择 **Pyramid Crew**，或运行 `orca plugin open kmerdan.pyramid-crew-view`。
+3. 有任务可以开始时，打开团队方案。选择同时工作的人数，含协调者为 2 到 4 人。
+4. 阅读分工、注意事项和发给协调者的完整指令。选择 Agent，需要时再选模型，然后启动。
+5. 协调者的聊天会打开。答复问题或调整方向，都在这个聊天里进行。
+
+如果 Pyramid Task 是作为 Claude Code 或 Codex 插件安装的，会自动找到。放在别处时，请在 Orca 的 Pyramid Crew 设置中指定目录。Python 的位置也在那里设置。
+
+## 看懂状态
+
+| 状态 | 含义 |
+| --- | --- |
+| 已报告 | 成员说自己做完了，还没有人核对。 |
+| 已实现，等待检查 | 计划中记录为已实现，但还没有通过检查。 |
+| 已验证 | 已通过 Pyramid Task 的检查。 |
+| 等待前面的任务 | 只是在排队，你不需要处理。 |
+| 受阻 | 需要有人排除原因。 |
+| 协调者在等团队 | 这是正常状态。有报告或问题时，Orca 会唤醒它。 |
+| 未报告就停下 | 成员没有报告就结束了这一轮。如果也没有其他人在工作，请阅读它的聊天，再决定怎么继续。 |
+| 未知 | 没能读到。既不表示已完成，也不表示数量为 0。 |
+
+侧边栏只在打开时更新：收到 Orca 的变化通知时更新，另外大约每 20 秒更新一次。如果显示的仍是旧内容，界面会注明。
+
+## 无法启动团队时
+
+遇到以下情况，插件不会启动任何东西。
+
+- 已有团队在工作，或无法排除这种可能。
+- 有任务仍被认领或处于暂停。请回到原来的聊天，决定继续还是放弃认领。
+- 没有可以开始的任务，或计划已经完成。
+- 你查看方案期间，计划发生了变化。请查看新方案。
+- 所选的 Agent 不可用。
+
+**没有收到 Orca 的答复时**　团队可能已经在工作，插件不会自动重试。请打开工作区，查找协调者聊天。确认没有之后，再清除这条启动记录。清除记录不会停止正在工作的团队。
+
+**协调者很快就停下时**　它在召集成员之前停下的原因，应该写在它的聊天里。如果清除记录并启动新团队，就不要再继续旧聊天，否则同一项工作会做两遍。
+
+## 信息缺失时
+
+- **看不到计划：** 检查 Pyramid Task 和 Python 的版本，以及设置的位置。读不到的计划不会被当作不存在。
+- **看不到团队：** 只显示从这里启动的团队，以及在此工作区或其直接子工作区有成员的团队。
+- **只显示其他团队的数量：** 无法判断它们属于哪个工作区。其他工作区的团队不计入这个数量。
+- **模型未知：** 计划中没有记录。启动后，协调者会询问使用哪个模型。
+
+## 保存的信息
+
+插件自己的存储区只保存显示语言和启动记录。记录包括工作区 ID（其中含有所在位置）、计划和任务的 ID、所选 Agent 和模型、聊天 ID、时间和结果。插件不会写入项目。启动后的团队由普通 Agent 组成，会按任务需要修改文件。

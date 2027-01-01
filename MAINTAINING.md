@@ -44,13 +44,14 @@ implementation awaiting review from one blocked by missing evidence.
 
 ## Qualify a candidate
 
-Run `python3 -B tools/compare_coordination.py --pairs 4` and retain all samples, including incomplete pairs. Check [recovery and joint acceptance](tests/coordination/README.md) and the [optional editor](docs/collaboration.md) independently. Keep private identities, full receipts, paths, transcripts and workspace documents outside the repository. Separate scripted transport, native Workers, SDK tests and installed host observations in the candidate report.
+Run `python3 -B tools/compare_coordination.py --pairs 4` and retain all samples, including incomplete pairs. Check [recovery and joint acceptance](tests/coordination/README.md) and the optional [sidebar](docs/sidebar.md) and [snapshot editor](docs/collaboration.md) independently. Keep private identities, full receipts, paths, transcripts and workspace documents outside the repository. Separate scripted transport, native Workers, SDK tests and installed host observations in the candidate report.
 
 | Route | Contents | Check separately |
 | --- | --- | --- |
 | Test copy link | Soul, one skill and seven reference documents with four sets of expert instructions | Body of every file, host version, agent and project permissions, local Task |
 | ZIP | The same instructions, Task 5.3.0, helper CLI, presets, guides and licenses | Archive digest, pinned Task commit, exact file list and any required notices |
-| Source checkout | Compatibility tests, optional summary generator and read-only editor | Identity-capable Core for a bound read, separate editor review and approval |
+| Source checkout | Compatibility tests and the optional summary generator | Identity-capable Core for a bound read |
+| Orca plugin | Sidebar, snapshot editor, the coordinator’s instructions and the listing | Full access review as a trusted worker, a live start in a disposable project |
 
 Use a disposable publisher and a clean recipient for the link rehearsal. Check the [setup note](SETUP-NOTE.md). Exclude personal memory, tools, schedules, linked projects, credentials and local paths. Review the sharing scan and all omissions. Leave the public link alone.
 
@@ -63,4 +64,10 @@ Use a disposable publisher and a clean recipient for the link rehearsal. Check t
 
 The [Orca directory](https://orca.dev/plugins/add) reads the root manifest of the newest version tag. Prepare an install-only commit with the reviewed source commit as its parent. Use the new directory produced by `python3 -B tools/package_view.py "$STAGE"` (see the [editor checks](docs/collaboration.md)) as the entire root of that commit. Keep the source branch intact. The listing guide becomes the package README.
 
-Run `orca plugin validate . --json`, `orca plugin inspect . --json`, `orca plugin check . --json` and `orca plugin release-entry . --json` in a clean checkout of the package commit. Check the file list, grants and content hash against the staged folder. The tag must match the manifest (currently `v0.3.0`). Keep the `orca-plugin` topic on the public repository. Use a new version for updates and leave older tags in place.
+Redraw the listing pictures when the sidebar changes. They show the real interface with invented data only. Look at each one before you commit it. Playwright must be available to Node 23 or later, and `CHROMIUM_PATH` can name an installed Chromium.
+
+```sh
+node marketplace/pictures.mjs
+```
+
+Run `orca plugin validate . --json`, `orca plugin inspect . --json`, `orca plugin check . --json` and `orca plugin release-entry . --json` in a clean checkout of the package commit. Check the file list, grants and content hash against the staged folder. The tag is `v` plus the `version` in the manifest. Keep the `orca-plugin` topic on the public repository. Use a new version for updates and leave older tags in place.

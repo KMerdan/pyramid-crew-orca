@@ -3,29 +3,29 @@
   "id": "pyramid-crew-view",
   "name": "Pyramid Crew",
   "version": "0.4.0",
-  "description": "See who is working on your Pyramid plan, what waits for an answer and what comes next. Review a proposed team and start it from the sidebar. Requires Pyramid Task and a local Git worktree.",
+  "description": "See who is working on your Pyramid Task plan and what comes next, then review a proposed team and start it from the sidebar. Requires Pyramid Task 5.4, Python 3.10 or later and a local Git worktree.",
   "author": {
     "name": "KMerdan",
     "url": "https://github.com/KMerdan"
   },
   "license": "Apache-2.0",
   "repository": "https://github.com/KMerdan/pyramid-crew-orca",
-  "homepage": "https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/collaboration.md",
+  "homepage": "https://github.com/KMerdan/pyramid-crew-orca/blob/main/docs/sidebar.md",
   "icon": "marketplace/icon.png",
   "cover": {
     "path": "marketplace/cover.png",
-    "alt": "Pyramid Crew showing the reviewer and task board for a sample CSV import."
+    "alt": "Pyramid Crew sidebar with sample data: a team’s next step on the left, the screen for starting a team on the right."
   },
   "screenshots": [
     {
       "path": "marketplace/board-ja.png",
-      "alt": "Japanese Crew board showing the active reviewer, tasks and next handoff.",
-      "caption": "Japanese · Sample team"
+      "alt": "Japanese sidebar. Left: the next step and a team, one member reported but not yet checked. Right: a proposed team with its tasks and first seats.",
+      "caption": "Japanese · Team and proposal, sample data"
     },
     {
       "path": "marketplace/board-en.png",
-      "alt": "English Crew board with verification, decisions and file assignments.",
-      "caption": "English · Sample team"
+      "alt": "English sidebar. Left: the next step and a team, one member reported but not yet checked. Right: a proposed team with its tasks and first seats.",
+      "caption": "English · Team and proposal, sample data"
     }
   ],
   "engines": {
