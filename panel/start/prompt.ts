@@ -63,7 +63,7 @@ export function writePrompt(
         : `\`handoff.action\` is \`serial\` or \`repair\` for ${quote(own.id)}`
 
   const steps = [
-    `Run the guarded intake above before any other Pyramid command. Continue only if \`head_present\` is true and ${expected}. \`continuity\` is \`not_compared\` and \`requires_original_root\` is set because this team has no earlier identity record. The owner's approval of ROOT below answers that. If anything shows that ROOT is a copy, stop.`,
+    `Run the guarded intake above before any other Pyramid command. Continue only if \`head_present\` is true and ${expected}. \`continuity\` is \`not_compared\` and \`requires_original_root\` is set because this team has no earlier identity record. The owner's approval of ROOT above answers that. If anything shows that ROOT is a copy, stop.`,
     ...(isolate ? [`Every writer needs its own worktree, you included. Create yours with \`orca worktree create --environment local --parent-worktree active --base-branch BASE --name NAME --json\`, where BASE is the commit ROOT stands on. Each builder gets a new one from \`--worktree new-child\` with the same base. Then repeat the intake with \`--isolated-writers ${nodes.length}\`. Now \`handoff.action\` must be \`parallel\` for the chosen tasks. If separate worktrees are impossible here, skip this step and do the tasks one after another in the order above.`] : []),
     `Read the live guards with Core's own CLI in RUNTIME, as the skill's references/dispatch.md and verification.md say. ${
       auditOnly ? `Audit readiness of ${quote(own.id)} names its blockers and its audit guard.`
