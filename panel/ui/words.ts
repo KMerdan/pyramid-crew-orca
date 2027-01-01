@@ -7,7 +7,7 @@ import type {
 let language: Language = 'ja'
 export const locale = () => language
 export const setLanguage = (next: Language) => { language = next }
-export const t = (ja: string, en: string) => (language === 'en' ? en : ja)
+export const t = <T>(ja: T, en: T): T => (language === 'en' ? en : ja)
 
 type Pair = [ja: string, en: string]
 const say = ([ja, en]: Pair) => t(ja, en)

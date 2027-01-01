@@ -245,6 +245,7 @@ pre { margin: 0 0 12px; max-height: 320px; overflow: auto; padding: 12px; border
 select { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--rail); border-radius: 8px; background: var(--raised); color: var(--ink) }
 .launch { margin-top: 20px; display: grid; gap: 12px }
 .launch .notice { margin-top: 0 }
+.consent { font-size: 13px; line-height: 1.65; text-wrap: pretty }
 .launch .cta { min-height: 44px; font-size: 14px }
 
 .blank { display: grid; justify-items: start; gap: 10px; margin-top: 14px; padding: 24px 2px; border-top: 1px solid var(--line) }

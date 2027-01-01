@@ -129,7 +129,7 @@ test('real proposals of the starter are drawn completely', async () => {
     })
     const proposal = await starter.propose({ id: 'w', name: 'w', branch: 'main', path: '/work', isLocal: true }, 3)
     assert.equal(proposal.status, 'proposal', JSON.stringify(proposal))
-    const page = startView({ slots: 3, proposal, agents: [{ id: 'codex', name: 'Codex', isDefault: true, models: [] }], agent: 'codex', picked: false, model: null, launch: 'idle' }, new Map(), () => null).value
+    const page = startView({ slots: 3, proposal, agents: [{ id: 'codex', name: 'Codex', isDefault: true, models: [] }], agent: 'codex', picked: false, model: null, launch: 'idle' }, new Map(), () => null, 'CSV').value
     const [before, after] = [page.slice(0, page.indexOf('<pre')), page.slice(page.indexOf('</pre>'))]
     assert.match(before, /Title of/)
     assert.doesNotMatch(before + after, /undefined|null|NaN|<b><\/b>|<bdi><\/bdi>|\/plugin|\/work/)
@@ -145,7 +145,7 @@ test('warns only about an agent that cannot use the recorded models', () => {
   }
   const warned = (agent: string) => startView({
     slots: 3, proposal, agents: [{ id: agent, name: agent, isDefault: true, models: [] }], agent, picked: true, model: null, launch: 'idle',
-  }, new Map(), () => null).value.includes('class="caution"')
+  }, new Map(), () => null, 'CSV').value.includes('class="caution"')
   assert.deepEqual(['claude', 'claude-agent-teams', 'codex'].map(warned), [false, false, true])
 })
 
@@ -227,8 +227,19 @@ test('a stopped team without a known member is still a stopped team', () => {
 })
 
 test('only a build has members who join after it', () => {
-  const page = (proposal: Proposal) => startView({ slots: 2, proposal, agents: [], agent: null, picked: false, model: null, launch: 'idle' }, new Map(), () => null).value
+  const page = (proposal: Proposal) => startView({ slots: 2, proposal, agents: [], agent: null, picked: false, model: null, launch: 'idle' }, new Map(), () => null, 'CSV').value
   assert.match(page(proposal(3)), /実装のあとに加わる/)
   assert.match(page(checkProposal()), /あとから加わる/)
   assert.doesNotMatch(page(checkProposal()), /実装のあと/)
+})
+
+test('the button stands under what the brief calls approved by the owner', () => {
+  const page = (kind: Proposal['kind'], language: 'ja' | 'en') => {
+    setLanguage(language)
+    return startView({ slots: 2, proposal: { ...proposal(3), kind }, agents: [], agent: null, picked: false, model: null, launch: 'idle' }, new Map(), () => null, 'CSV <x>').value
+  }
+  assert.match(page('build', 'en'), /change files in <b><bdi>CSV &lt;x&gt;<\/bdi><\/b> and update the plan[\s\S]*ask you before it pushes, merges[\s\S]*data-act="launch"/)
+  assert.match(page('verify', 'ja'), /成果を検証し、判定を計画に記録します[\s\S]*data-act="launch"/)
+  assert.doesNotMatch(page('verify', 'en'), /change files/)
+  setLanguage('ja')
 })

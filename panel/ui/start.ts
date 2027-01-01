@@ -90,7 +90,16 @@ const uncertain = () => notice('warn',
   t('起動を頼みましたが、Orca からの返事が届きませんでした。同じチームを二重に始めないよう、先に最新の状態を確認してください。', 'The start was requested, but Orca’s answer never arrived. Check the latest state first, so the same team is not started twice.'),
   html`<div class="actions">${button('refresh', t('最新の状態を見る', 'Refresh'), { arg: 'launch', style: 'cta' })}</div>`)
 
-export function startView(start: Start, sections: Sections, titleOf: TitleOf): Markup {
+/** The brief tells the coordinator that the owner approved this, so it stands right above the button. */
+function consent({ kind }: Proposal, workspace: string) {
+  const place = html`<b><bdi>${workspace}</bdi></b>`
+  return html`<p class="consent">${kind === 'verify'
+    ? t(html`始めると、チームが${place}の成果を検証し、判定を計画に記録します。`, html`Starting lets the team check the work in ${place} and record the verdict in the plan.`)
+    : t(html`始めると、チームが${place}のファイルを変更し、計画を更新します。`, html`Starting lets the team change files in ${place} and update the plan.`)}
+    ${t('プッシュ、マージ、モデルの変更、計画の完了は、先にあなたへ確認するよう指示しています。', 'It is told to ask you before it pushes, merges, changes models or closes the plan.')}</p>`
+}
+
+export function startView(start: Start, sections: Sections, titleOf: TitleOf, workspace: string): Markup {
   const { proposal, launch } = start
   const sending = launch === 'sending'
   // A refused proposal is spent, unless only the agent was the problem.
@@ -114,7 +123,7 @@ export function startView(start: Start, sections: Sections, titleOf: TitleOf): M
         </section>
         <section class="launch">
           ${typeof launch === 'object' ? refused(launch, titleOf) : ''}
-          ${spent ? '' : html`<p class="mini">${t('進行役のチャットが1つ開きます。ほかのメンバーは、進行役が必要に応じて呼びます。', 'One coordinator chat opens. It brings in the other members when they are needed.')}</p>
+          ${spent ? '' : html`${consent(proposal, workspace)}<p class="mini">${t('進行役のチャットが1つ開きます。ほかのメンバーは、進行役が必要に応じて呼びます。', 'One coordinator chat opens. It brings in the other members when they are needed.')}</p>
           ${button('launch', sending ? html`${glyph('rotate')}${t('起動しています…', 'Starting…')}` : t('この内容でチームを始める', 'Start this team'), { style: 'cta', off: !ready })}`}
         </section>`}`
 }
