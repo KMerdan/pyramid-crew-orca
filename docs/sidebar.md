@@ -34,14 +34,14 @@ Pyramid Taskは、Claude CodeまたはCodexのプラグインとして入って�
 次の場合、プラグインは何も開始しません。
 
 - チームがすでに動いているか、動いていないと確認できない。
-- 引き受けたまま、または一時停止中のタスクがある。前のチャットで続けるか手放すかを決めます。
+- 担当がいるか、一時停止中のタスクがある。別のチャットが作業中かもしれません。そのチャットを確かめ、待つか、続けるか、手放すかを決めます。
 - 着手できるタスクがない、または計画が完了している。
 - 案を見ている間に計画が変わった。新しい案を確認します。
 - 選んだエージェントを使えない。
 
 **Orcaの返事が届かなかったとき**　チームが動いている可能性があります。自動では再試行しません。ワークスペースを開いて進行役のチャットを探してください。ないと確かめた場合だけ、開始の記録を消します。記録を消しても、動いているチームは止まりません。
 
-**進行役がすぐ止まったとき**　ほかの担当を呼ぶ前に止まった理由は、進行役のチャットで確認します。記録を消して新しいチームを始める場合は、元のチャットを続けないでください。同じ作業が二重に進みます。
+**チームが止まったとき**　誰も作業しておらず、検証も残っている場合です。まず進行役のチャットを読んでください。理由か質問が書かれているはずです。このチームを続けないなら、サイドバーで終わりにできます。チャットは止まらないので、あとから元のチャットを続けると、同じ作業が二重に進むことがあります。引き受けたままのタスクがあれば、先に手放すまで新しいチームは始められません。ここから始めていないチームは、Orcaで進行役のチャットを閉じると終わります。
 
 ## 情報が欠けているとき
 
@@ -92,14 +92,14 @@ The sidebar updates only while it is open: when Orca signals a change, and about
 In these cases the plugin starts nothing.
 
 - A team is already running, or that cannot be ruled out.
-- A task is still claimed or paused. Continue or release it in its earlier chat.
+- A task is taken or paused. Another chat may be working on it now. Find that chat, then wait for it, or continue or release the task.
 - No task is ready, or the plan is complete.
 - The plan changed while you read the proposal. Review the new one.
 - The chosen agent is not available.
 
 **Orca’s answer never arrived** · A team may be running. The plugin does not try again by itself. Open the workspace and look for a coordinator chat. Clear the record of the start only when you are sure there is none. Clearing it does not stop a running team.
 
-**The coordinator stopped at once** · Its chat should say why it stopped before it brought anyone in. If you clear the record and start a new team, do not continue the old chat. The same work would be done twice.
+**The team has stopped** · Nobody is working, and checks are still open. Read the coordinator’s chat first. It should say why, or ask you something. If you do not want to go on with this team, you can end it in the sidebar. That does not stop its chats, so if an old chat goes on later, the same work could be done twice. While a task is still claimed, a new team cannot start until you release it. A team that was not started here ends when you close its coordinator’s chat in Orca.
 
 ## When something is missing
 
@@ -150,14 +150,14 @@ The plugin’s own storage holds the display language and a record of each start
 遇到以下情况，插件不会启动任何东西。
 
 - 已有团队在工作，或无法排除这种可能。
-- 有任务仍被认领或处于暂停。请回到原来的聊天，决定继续还是放弃认领。
+- 有任务已被认领或处于暂停，可能有别的聊天正在处理。请找到那个聊天，再决定等待、继续还是放弃认领。
 - 没有可以开始的任务，或计划已经完成。
 - 你查看方案期间，计划发生了变化。请查看新方案。
 - 所选的 Agent 不可用。
 
 **没有收到 Orca 的答复时**　团队可能已经在工作，插件不会自动重试。请打开工作区，查找协调者聊天。确认没有之后，再清除这条启动记录。清除记录不会停止正在工作的团队。
 
-**协调者很快就停下时**　它在召集成员之前停下的原因，应该写在它的聊天里。如果清除记录并启动新团队，就不要再继续旧聊天，否则同一项工作会做两遍。
+**团队停下时**　没有人在工作，但还有检查没完成。请先阅读协调者的聊天，里面应该写着原因或问题。如果不想继续用这个团队，可以在侧边栏中结束它。这不会停止已打开的聊天，之后再继续旧聊天，同一项工作可能会做两遍。如果还有任务处于认领状态，要先放弃认领，才能启动新团队。不是从这里启动的团队，在 Orca 中关闭协调者的聊天后就会结束。
 
 ## 信息缺失时
 

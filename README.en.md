@@ -21,7 +21,7 @@
 ### What a start does
 
 1. Before the start you can read the tasks, the seats and the full instructions for the coordinator. Only the start ID inside them is filled in later.
-2. The start opens one coordinator chat. That chat claims the tasks and brings in the other members. The plugin itself does neither.
+2. The start opens one coordinator chat. That chat claims the tasks and brings in the other members. The plugin itself does neither. The team changes files in this workspace and updates the plan.
 3. Publishing, merging, changing models and closing the plan stay your decisions. The coordinator is instructed to ask you first.
 
 The team’s work counts against your agent plan.

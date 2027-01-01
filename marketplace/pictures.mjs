@@ -29,14 +29,20 @@ const working = () => {
       members: [{ ...minato, model: 'sonnet' }, { ...sora, agent: 'claude', model: 'sonnet' }, { ...haru, model: 'opus' }] }],
     next: { code: 'review-report', owner: 'coordinator', member: 'd-3', nodes: ['T-03'] } }
 }
+// A check that is due comes before new work, so here it has passed.
+const ready = () => {
+  const board = scenes.ready()
+  const tasks = board.project.tasks.map((task) => task.state === 'awaiting-check' ? { ...task, state: 'verified' } : task)
+  return { ...board, project: { ...board.project, tasks } }
+}
 // The proposal comes from the code that makes the real ones.
 const proposal = (lang) => {
-  const { title, goal, progress, tasks, models } = say(scenes.ready().project, lang)
+  const { title, goal, progress, tasks, models } = say(ready().project, lang)
   return buildProposal({ id: 'ws-a', name: '', branch: '', path: '/sample', isLocal: true }, { state: 'ready', facts: {
     root: '/sample', runtime: '/sample', context: { id: 'sample', planId: 'sample', planRevision: 1, graphVersion: 1 },
-    lifecycle: 'active', title, goal, progress, tasks, models, serial: [], pendingAudits: [], closureReady: false,
+    lifecycle: 'active', title, goal, progress, tasks, models, serial: [], pendingAudits: [], checkable: [], blockers: [], closureReady: false,
     groups: [{ ids: ['T-04', 'T-05'], joinGate: 'T-06', isolation: 'separate-worktrees' }],
-  } }, false, 3, '/sample')
+  } }, false, 3, '/sample', (text) => text)
 }
 
 const { server, url } = await serve()
@@ -45,7 +51,7 @@ const image = (data) => `data:image/png;base64,${data.toString('base64')}`
 
 async function sidebar(scene, lang, { width, height }) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
-  const board = say(scene === 'start' ? scenes.ready() : working(), lang)
+  const board = say(scene === 'start' ? ready() : working(), lang)
   await page.goto(`${url}?theme=light&lang=${lang}`)
   await page.evaluate(([board, proposal, agents]) => {
     sim.answers = { ...sim.answers, 'crew.board': () => board, 'crew.proposal': () => proposal, 'crew.agents': () => ({ agents }) }
