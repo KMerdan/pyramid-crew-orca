@@ -119,16 +119,16 @@ export function createService(deps: ServiceDeps) {
     board,
     changed,
 
-    async open(input: unknown): Promise<{ opened: boolean }> {
+    async open(input: unknown): Promise<CrewRequests['crew.open']['output']> {
       const key = (input as { key?: unknown } | null)?.key
       const workspace = await host.workspace()
-      if (typeof key !== 'string' || !workspace) return { opened: false }
+      if (typeof key !== 'string' || !workspace) return { shown: null }
       const places = shown?.id === workspace.id ? shown.places : (await read(workspace)).places
       const place = places.get(key)
-      if (!place) return { opened: false }
-      if (place.terminal && await host.focusTerminal(place.terminal).catch(() => false)) return { opened: true }
+      if (!place) return { shown: null }
+      if (place.terminal && await host.focusTerminal(place.terminal).catch(() => false)) return { shown: 'terminal' }
       // No supported call brings up one chat. Its workspace is the closest Orca offers.
-      return { opened: await host.openWorkspace(place.workspace).catch(() => false) }
+      return { shown: await host.openWorkspace(place.workspace).catch(() => false) ? 'workspace' : null }
     },
 
     async agents() { return { agents: await starter.agents() } },

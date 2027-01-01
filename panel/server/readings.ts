@@ -1,6 +1,6 @@
 // Turns Orca's replies into the few fields the board uses. Reading here never consumes mail.
-import { OrcaCliError, launchIdPattern, type LaunchRecord, type LocalWorkspace, type OrcaCli } from '../facts.ts'
-import type { Member, Problem } from '../protocol.ts'
+import { OrcaCliError, launchIdPattern, seatPattern, type LaunchRecord, type LocalWorkspace, type OrcaCli } from '../facts.ts'
+import type { Member, Problem, SeatName } from '../protocol.ts'
 
 type Row = Record<string, any>
 
@@ -17,10 +17,12 @@ export interface WorkerRow {
   model: string | null
   state: Member['state']
 }
-export interface TaskRecord { id: string; title: string; name: string; status: string; dispatch: string | null; createdAt: number | null; completedAt: number | null }
+/** A worker's seat as the coordinator tagged it. The node is not yet checked against the plan. */
+export interface SeatTag { seat: SeatName; node: string | null }
+export interface TaskRecord { id: string; title: string; name: string; seat: SeatTag | null; status: string; dispatch: string | null; createdAt: number | null; completedAt: number | null }
 export interface DispatchRecord { id: string; task: string; creator: string | null; status: string; at: number | null }
 export interface QuestionRow { id: string; dispatch: string | null; task: string | null; text: string; askedAt: number | null }
-export interface AgentRow { session: string; agent: string | null; state: 'working' | 'blocked' | 'waiting' | 'done'; workspace: string; updatedAt: number }
+export interface AgentRow { session: string; agent: string | null; state: 'working' | 'blocked' | 'waiting' | 'done'; workspace: string; title: string; updatedAt: number }
 
 export interface RunDetail {
   tasks: TaskRecord[] | null
@@ -93,8 +95,22 @@ export function questionRow(row: Row): QuestionRow {
   }
 }
 
+const SEATS: Record<Exclude<SeatName, 'coordinator'>, true> = {
+  builder: true, architect: true, verifier: true, reproducer: true, tracer: true, behavior: true, integration: true,
+}
+
+/** Coordinators often give a task its own title, so the task's first line counts too. */
+export function seatOf(row: Row): SeatTag | null {
+  const first = typeof row.spec === 'string' ? row.spec.split('\n', 1)[0] : ''
+  for (const text of [row.task_title, row.display_name, first]) {
+    const [, seat, node] = String(text ?? '').match(seatPattern) ?? []
+    if (seat && Object.hasOwn(SEATS, seat)) return { seat: seat as SeatName, node: node ?? null }
+  }
+  return null
+}
+
 const taskRecord = (row: Row): TaskRecord => ({
-  id: row.id, title: row.task_title ?? '', name: row.display_name ?? '', status: row.status,
+  id: row.id, title: row.task_title ?? '', name: row.display_name ?? '', seat: seatOf(row), status: row.status,
   dispatch: row.dispatch_id ?? null, createdAt: instant(row.created_at), completedAt: instant(row.completed_at),
 })
 
@@ -180,7 +196,7 @@ export async function readOrca(source: OrcaCli, workspace: LocalWorkspace, launc
     read(['agent', 'list'], (reply) => {
       if (reply.truncated) partial = true
       return reply.agents.map((row: Row): AgentRow => ({
-        session: row.orcaSessionId, agent: row.agent ?? null, state: row.state, workspace: row.worktreeId, updatedAt: row.updatedAt,
+        session: row.orcaSessionId, agent: row.agent ?? null, state: row.state, workspace: row.worktreeId, title: String(row.title ?? ''), updatedAt: row.updatedAt,
       })) as AgentRow[]
     }),
   ])

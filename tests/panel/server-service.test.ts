@@ -104,16 +104,16 @@ test('a burst of events is one message and nothing is sent by itself', async () 
 
 test('opening uses the terminal, else the workspace, and only what this board shows', async () => {
   const { state, service } = setup({ workers: [worker(1, { handle: 'term_1' }), worker(2)], tasks: { 1: [task(1), task(2)] } })
-  await service.board()
-  assert.deepEqual(await service.open({ key: `ctx_${hex(1)}` }), { opened: true })
-  assert.deepEqual(await service.open({ key: `ctx_${hex(2)}` }), { opened: true })
+  assert.deepEqual((await service.board()).runs[0].members.map((one) => one.opens), ['terminal', 'workspace'])
+  assert.deepEqual(await service.open({ key: `ctx_${hex(1)}` }), { shown: 'terminal' })
+  assert.deepEqual(await service.open({ key: `ctx_${hex(2)}` }), { shown: 'workspace' })
   state.terminals = false
-  assert.deepEqual(await service.open({ key: `ctx_${hex(1)}` }), { opened: true })
+  assert.deepEqual(await service.open({ key: `ctx_${hex(1)}` }), { shown: 'workspace' })
   assert.deepEqual(state.opened, ['term_1', HERE, 'term_1', HERE])
-  assert.deepEqual(await service.open({ key: 'other' }), { opened: false })
+  assert.deepEqual(await service.open({ key: 'other' }), { shown: null })
   state.focus = workspace(AWAY)
-  assert.deepEqual(await service.open({ key: `ctx_${hex(1)}` }), { opened: false })
-  for (const input of [null, {}, { key: 4 }]) assert.deepEqual(await service.open(input), { opened: false })
+  assert.deepEqual(await service.open({ key: `ctx_${hex(1)}` }), { shown: null })
+  for (const input of [null, {}, { key: 4 }]) assert.deepEqual(await service.open(input), { shown: null })
 })
 
 test('a team blocks another one until it has settled or its owner said so', async () => {
@@ -159,13 +159,13 @@ test('the owner can look at the workspace of a launch whose chat is gone', async
   for (const record of [launch(), launch({ status: 'uncertain', sessionId: null }), launch({ status: 'starting', sessionId: null })]) {
     const { state, service } = setup({ runs: [], agents: [] }, { records: [record] })
     const [lost] = (await service.board()).runs
-    assert.deepEqual([lost.dismissable, lost.coordinator?.key, lost.coordinator?.openable], [true, LAUNCH, true])
-    assert.deepEqual(await service.open({ key: LAUNCH }), { opened: true })
+    assert.deepEqual([lost.dismissable, lost.coordinator?.key, lost.coordinator?.opens, lost.coordinator?.chat], [true, LAUNCH, 'workspace', null])
+    assert.deepEqual(await service.open({ key: LAUNCH }), { shown: 'workspace' })
     assert.deepEqual(state.opened, [HERE])
   }
   const appeared = setup({ runs: [run(1, runTag(LAUNCH))], agents: [] }, { records: [launch()] })
-  assert.equal((await appeared.service.board()).runs[0].coordinator?.openable, true)
-  assert.deepEqual(await appeared.service.open({ key: LAUNCH }), { opened: true })
+  assert.equal((await appeared.service.board()).runs[0].coordinator?.opens, 'workspace')
+  assert.deepEqual(await appeared.service.open({ key: LAUNCH }), { shown: 'workspace' })
 })
 
 test('a launch whose outcome could not be stored becomes the owner\'s to settle', async () => {

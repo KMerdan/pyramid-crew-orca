@@ -70,6 +70,7 @@ def facts(binding, slots):
     lifecycle = status["lifecycle"]
     active = lifecycle == "active"
     live = {node: name for name in ("ready", "working", "paused", "blocked") for node in summary[name]}
+    locked = {n["id"] for n in blocked["nodes"] if n["availability"] == "locked"}
     tasks = []
     for node in sorted(plan["nodes"], key=lambda n: (n["wave"], n["level"], n["id"])):
         record = state["nodes"][node["id"]]
@@ -77,7 +78,9 @@ def facts(binding, slots):
             continue
         # Core's live answer decides. The stored state only names what Core does not list.
         value = live.get(node["id"])
-        if value == "ready" and record["execution"] == "needs-rework":
+        if value == "blocked" and node["id"] in locked:
+            value = "locked"  # Core's short list does not tell waiting for others from a real obstacle.
+        elif value == "ready" and record["execution"] == "needs-rework":
             value = "needs-rework"
         elif value is None:
             value = {"passed": "verified"}.get(record["verification"]) or (
@@ -107,7 +110,6 @@ def facts(binding, slots):
         "pendingAudits": summary["pending_audits"],
         "closureReady": status["closure_ready"],
         "models": models(plan),
-        # Locked tasks only wait for others. These two lists name what really stops or can be checked now.
         "blockers": [n["id"] for n in blocked["nodes"] if n["availability"] == "blocked"] if active else [],
         "checkable": checkable if active else [],
     }

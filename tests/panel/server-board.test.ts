@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { runTag, type LaunchRecord } from '../../panel/facts.ts'
+import { runTag, seatTag, type LaunchRecord } from '../../panel/facts.ts'
 import { clean, reduceBoard } from '../../panel/server/board.ts'
 import type { BoardReading } from '../../panel/server/core.ts'
 import { instant, readOrca, workerState } from '../../panel/server/readings.ts'
@@ -60,7 +60,9 @@ test('a launch tag ties a Run only through its stored record and never reaches t
 test('a Run without workers is a team that is forming, not a finished one', async () => {
   const tagged = { runs: [run(1, runTag(LAUNCH))] }
   assert.equal((await board(tagged, { launches: [launch()] })).run.state, 'active')
-  assert.equal((await board({ ...tagged, agents: [agent('boss', 'done')] }, { launches: [launch()] })).run.state, 'waiting')
+  assert.equal((await board({ ...tagged, agents: [agent('boss', 'waiting')] }, { launches: [launch()] })).run.state, 'waiting')
+  const quiet = await board({ ...tagged, agents: [agent('boss', 'done')] }, { launches: [launch()] })
+  assert.deepEqual([quiet.run.state, quiet.run.coordinator?.state, quiet.board.next.code, quiet.board.next.owner], ['active', 'idle', 'reconcile', 'you'])
   const gone = await board({ ...tagged, agents: [] }, { launches: [launch()] })
   assert.deepEqual([gone.run.state, gone.run.coordinator?.state], ['settled', 'lost'])
 })
@@ -72,6 +74,7 @@ test('a launch without a Run shows what is known and only the owner can settle a
   }
   assert.deepEqual(await view({}, {}), [[LAUNCH, 'starting', false]])
   assert.deepEqual(await view({ agents: [agent('boss', 'waiting')] }, {}), [[LAUNCH, 'waiting', false]])
+  assert.deepEqual(await view({ agents: [agent('boss', 'done')] }, {}), [[LAUNCH, 'active', false]])
   assert.deepEqual(await view({ agents: [] }, {}), [[LAUNCH, 'unknown', true]])
   assert.deepEqual(await view({ agents: [] }, { at: NOW - 5000 }), [[LAUNCH, 'starting', false]])
   assert.deepEqual(await view({}, { status: 'uncertain', sessionId: null }), [[LAUNCH, 'unknown', true]])
@@ -140,12 +143,21 @@ test('an unmatched question shows without an asker in a launched Run only', asyn
   assert.deepEqual((await board({ workers: [worker(1)], tasks: { 1: [task(1)] }, questions: { 1: [asked] } })).run.questions, [])
 })
 
-test('a worker at a prompt or after its turn waits', async () => {
+test('a worker at a prompt waits, and one that ended its turn is idle', async () => {
   const now = { workers: [worker(1)], tasks: { 1: [task(1)] } }
   const prompt = await board({ ...now, waits: [1] })
   assert.deepEqual([prompt.members, prompt.board.next], [['waiting'], { code: 'answer-question', owner: 'you', member: `ctx_${hex(1)}`, nodes: [] }])
   const idle = await board({ ...now, agents: [agent('boss'), agent('session-1', 'done')] })
-  assert.deepEqual([idle.members, idle.board.next.code], [['waiting'], 'wait-for-team'])
+  assert.deepEqual([idle.members, idle.board.next.code], [['idle'], 'wait-for-team'])
+  const nobody = await board({ ...now, agents: [agent('boss', 'done'), agent('session-1', 'done')] })
+  assert.deepEqual([nobody.run.state, nobody.run.coordinator?.state, nobody.board.next],
+    ['active', 'idle', { code: 'reconcile', owner: 'you', member: `ctx_${hex(1)}`, nodes: [] }])
+  const normal = await board({ ...now, agents: [agent('boss', 'done'), agent('session-1')] })
+  assert.deepEqual([normal.run.state, normal.run.coordinator?.state, normal.board.next.code], ['active', 'idle', 'wait-for-team'])
+  const asked = await board({ ...now, agents: [agent('boss', 'done'), agent('session-1', 'done')], questions: { 1: [question(1, 1)] } })
+  assert.deepEqual([asked.members, asked.run.state, asked.board.next.code], [['waiting'], 'waiting', 'answer-question'])
+  const unread = await board({ ...now, agents: [agent('session-1', 'done')], fail: { 'orchestration dispatch-show': 'x' } })
+  assert.deepEqual([unread.members, unread.run.state, unread.board.next.code], [['idle'], 'unknown', 'unknown'])
   assert.deepEqual((await board({ ...now, agents: [agent('boss'), agent('session-1', 'blocked')] })).members, ['waiting'])
 })
 
@@ -160,6 +172,7 @@ test('one failed Orca read leaves the rest of the board and never an empty answe
   assert.deepEqual([family.board.problems, family.members], [['orca-partial'], ['working']])
   const down = await board({ fail: { '': 'runtime_unavailable' } }, { core: core() })
   assert.deepEqual([down.board.problems, down.board.next.code, down.board.project.title], [['orca-unreachable'], 'unknown', 'Plan'])
+  assert.deepEqual([down.board.unlinkedRuns, workers.board.unlinkedRuns, inbox.board.unlinkedRuns], [null, null, 0])
   assert.deepEqual((await board({ fail: { '': 'cli_missing' } })).board.problems, ['orca-cli-missing'])
 })
 
@@ -168,6 +181,25 @@ test('a task names its node only when exactly one is meant', async () => {
   const node = async (title: string) => (await board({ workers: [worker(1)], tasks: { 1: [task(1, 'dispatched', { title })] } }, { core: facts })).run.members[0].nodeId
   assert.deepEqual([await node('Build TASK-10'), await node('TASK-1: parser'), await node('TASK-1 and TASK-10'), await node('SUBTASK-1')],
     ['TASK-10', 'TASK-1', null, null])
+})
+
+test('seat and node come from the tag, which no text keeps', async () => {
+  const facts = core({ tasks: [row('TASK-1', 'working'), row('TASK-2', 'ready')] })
+  const member = async (title: string, line?: string) => {
+    const { run: team } = await board({ workers: [worker(1)], tasks: { 1: [task(1, 'dispatched', { title, line })] },
+      agents: [agent('boss'), agent('session-1', 'working', { title })] }, { core: facts })
+    const [one] = team.members
+    assert.doesNotMatch(JSON.stringify(team), /\[seat/)
+    return [one.seat, one.nodeId, one.task, one.chat]
+  }
+  assert.deepEqual(await member(`After TASK-1 ${seatTag('builder', 'TASK-2')}`), ['builder', 'TASK-2', 'After TASK-1', 'After TASK-1'])
+  assert.deepEqual(await member(`Check TASK-1 ${seatTag('integration', null)}`), ['integration', null, 'Check TASK-1', 'Check TASK-1'])
+  assert.deepEqual(await member('Short', `Long first line ${seatTag('verifier', 'TASK-1')}`), ['verifier', 'TASK-1', 'Short', 'Short'])
+  assert.deepEqual(await member(`Cut ${seatTag('builder', 'TASK-2')}`.slice(0, -4) + '…', `Cut ${seatTag('builder', 'TASK-2')}`), ['builder', 'TASK-2', 'Cut', 'Cut'])
+  assert.deepEqual(await member(`Other ${seatTag('builder', 'TASK-9')}`), ['builder', null, 'Other', 'Other'])
+  for (const unknown of ['boss', 'coordinator', 'constructor']) {
+    assert.deepEqual(await member(`Do TASK-1 [seat:${unknown} TASK-2]`), [null, 'TASK-1', 'Do TASK-1', 'Do TASK-1'])
+  }
 })
 
 test('unread and long plans stay honest', async () => {

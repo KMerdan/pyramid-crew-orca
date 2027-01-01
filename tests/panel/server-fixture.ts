@@ -25,8 +25,8 @@ export function worker(n: number, options: {
     projection: { ...ids, provider: { id: 'codex', model }, workspace: { id: at }, liveness: { verdict: live } },
   }
 }
-export const task = (n: number, status = 'dispatched', options: { title?: string; done?: string; dispatch?: number } = {}) => ({
-  id: `task_${hex(n)}`, run_id: 'x', task_title: options.title ?? `Task ${n}`, display_name: '', spec: 'SECRET-SPEC', status,
+export const task = (n: number, status = 'dispatched', options: { title?: string; line?: string; done?: string; dispatch?: number } = {}) => ({
+  id: `task_${hex(n)}`, run_id: 'x', task_title: options.title ?? `Task ${n}`, display_name: '', spec: `${options.line ?? 'SECRET-LINE'}\nSECRET-SPEC [seat:tracer]`, status,
   created_at: '2027-01-01 03:00:00', completed_at: options.done ?? null,
   ...status === 'dispatched' ? { dispatch_id: `ctx_${hex(options.dispatch ?? n)}` } : {},
 })
@@ -35,8 +35,8 @@ export const question = (n: number, dispatch: number, options: { task?: number; 
   from_handle: `dispatch:ctx_${hex(dispatch)}`, to_handle: 'run:x', body: 'body', created_at: '2027-01-01T03:30:00Z',
   payload: JSON.stringify({ taskId: `task_${hex(options.task ?? dispatch)}`, dispatchId: `ctx_${hex(dispatch)}`, question: options.text ?? 'Which one?' }),
 })
-export const agent = (session: string, state = 'working', options: { at?: string; updated?: string } = {}) => ({
-  orcaSessionId: session, kind: 'chat', agent: 'claude', state, worktreeId: options.at ?? HERE, title: 'SECRET-TITLE',
+export const agent = (session: string, state = 'working', options: { at?: string; updated?: string; title?: string } = {}) => ({
+  orcaSessionId: session, kind: 'chat', agent: 'claude', state, worktreeId: options.at ?? HERE, title: options.title ?? 'Chat',
   lastAssistantMessage: 'SECRET-MESSAGE', updatedAt: Date.parse(options.updated ?? '2027-01-01T03:45:00Z'),
 })
 export const place = (id: string, parent: string | null = null) => ({ worktreeId: id, parentWorktreeId: parent, path: id.split('::')[1], hostId: 'local' })

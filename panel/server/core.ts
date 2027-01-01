@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import type { CoreFacts, CoreReading } from '../facts.ts'
 import type { Problem } from '../protocol.ts'
 
-/** The contract's facts plus two lists only the board needs. `blocked` in a task also means "waits for others". */
+/** The contract's facts plus what only the next step needs: what really stops, and what can be checked now. */
 export interface BoardFacts extends CoreFacts { blockers: string[]; checkable: string[] }
 export type BoardReading = Exclude<CoreReading, { state: 'ready' }> | { state: 'ready'; facts: BoardFacts }
 

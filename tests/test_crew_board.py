@@ -53,7 +53,7 @@ class Facts(unittest.TestCase):
         self.assertEqual({t["id"]: (t["state"], t["stage"], t["claimed"]) for t in result["tasks"]}, {
             "A": ("verified", "plan", False), "B": ("awaiting-check", "execute", False),
             "C": ("needs-rework", "execute", False), "D": ("working", "advise", True),
-            "E": ("paused", "execute", True), "F": ("blocked", "execute", False),
+            "E": ("paused", "execute", True), "F": ("locked", "execute", False),
             "G": ("ready", "check", False), "H": ("blocked", "execute", False)})
         self.assertEqual(result["blockers"], ["H"])
         self.assertEqual(result["checkable"], ["B", "G"])
@@ -143,7 +143,7 @@ class RealCore(unittest.TestCase):
         self.create()
         facts = self.board()["facts"]
         self.assertEqual({t["id"]: t["state"] for t in facts["tasks"]}, {
-            "RESEARCH-101": "ready", "CONTRACT-102": "blocked", "TASK-201": "blocked", "GATE-290": "blocked"})
+            "RESEARCH-101": "ready", "CONTRACT-102": "locked", "TASK-201": "locked", "GATE-290": "locked"})
         self.assertEqual((facts["serial"], facts["blockers"], facts["checkable"]), (["RESEARCH-101"], [], []))
         self.assertEqual(facts["pendingAudits"], ["GATE-290"])
         self.assertEqual(facts["progress"], dict(implemented=0, executable=4, verified=0, primary=6))

@@ -46,8 +46,14 @@ export const NEXT: [name: string, rule: (now: Situation) => Answer][] = [
     return member(team, team?.reported[0], 'review-report')
   }],
   ['team', ({ teams }) => {
-    const team = teams.find((one) => one.state === 'starting' || one.state === 'active' || one.state === 'waiting')
-    if (!team) return teams.some((one) => one.state === 'unknown') ? 'unknown' : null
+    const team = teams.find((one) => !one.stalled && ['starting', 'active', 'waiting'].includes(one.state))
+    if (!team) {
+      // Nobody works and nobody asks, so nothing happens until the owner looks.
+      const stalled = teams.find((one) => one.stalled)
+      const idle = stalled && (stalled.members.find((one) => one.state === 'idle') ?? stalled.coordinator)
+      if (stalled) return say('reconcile', 'you', idle?.nodeId ? [idle.nodeId] : [], idle?.key ?? null)
+      return teams.some((one) => one.state === 'unknown') ? 'unknown' : null
+    }
     const busy = team.members.find((one) => one.state === 'working' || one.state === 'starting')
     return say('wait-for-team', busy ? 'member' : 'coordinator', busy?.nodeId ? [busy.nodeId] : [], busy?.key ?? team.coordinator?.key ?? null)
   }],
