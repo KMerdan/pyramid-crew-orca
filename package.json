@@ -1,0 +1,19 @@
+{
+  "name": "pyramid-crew-orca",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --experimental-strip-types --test tests/panel/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "axe-core": "4.13.0",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}

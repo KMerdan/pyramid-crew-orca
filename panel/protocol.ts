@@ -79,6 +79,7 @@ export interface Question {
 
 export interface TeamRun {
   id: string
+  /** Without the launch tag. */
   objective: string
   /** launched: started from this panel. workers: a worker sits in this workspace or its child. */
   link: 'launched' | 'workers'
@@ -134,11 +135,11 @@ export type Warning =
 
 export interface Proposal {
   status: 'proposal'
-  /** SHA-256 over context, nodes, seats, slots and prompt. Launch must match it. */
+  /** SHA-256 over workspace, context, nodes, seats, slots and prompt. Launch must match it. */
   id: string
   kind: ProposalKind
   nodes: { id: string; title: string; kind: string }[]
-  joinGate: string | null
+  joinGate: { id: string; title: string } | null
   /** Participants at once, coordinator included. */
   slots: number
   seats: Seat[]
