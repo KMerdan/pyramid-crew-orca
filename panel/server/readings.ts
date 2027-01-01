@@ -24,7 +24,11 @@ export interface DispatchRecord { id: string; task: string; creator: string | nu
 export interface QuestionRow { id: string; dispatch: string | null; task: string | null; text: string; askedAt: number | null }
 export interface AgentRow { session: string; agent: string | null; state: 'working' | 'blocked' | 'waiting' | 'done'; workspace: string; title: string; updatedAt: number }
 
+export interface Link { link: 'launched' | 'workers'; launch?: LaunchRecord }
+
 export interface RunDetail {
+  /** Session of the coordinator, from the dispatches it made. null when no reply names one. */
+  creator: string | null
   tasks: TaskRecord[] | null
   questions: QuestionRow[] | null
   /** By task. null when the read failed. */
@@ -40,6 +44,8 @@ export interface OrcaReading {
   /** This workspace and its direct children, as the CLI names them. */
   family: Set<string> | null
   agents: AgentRow[] | null
+  /** The Runs of this workspace. */
+  links: Map<string, Link>
   details: Map<string, RunDetail>
   problems: Problem[]
 }
@@ -99,11 +105,14 @@ const SEATS: Record<Exclude<SeatName, 'coordinator'>, true> = {
   builder: true, architect: true, verifier: true, reproducer: true, tracer: true, behavior: true, integration: true,
 }
 
+// A title can quote another tag before its own.
+const SEAT_AT_END = new RegExp(seatPattern.source + '\\s*$')
+
 /** Coordinators often give a task its own title, so the task's first line counts too. */
 export function seatOf(row: Row): SeatTag | null {
   const first = typeof row.spec === 'string' ? row.spec.split('\n', 1)[0] : ''
   for (const text of [row.task_title, row.display_name, first]) {
-    const [, seat, node] = String(text ?? '').match(seatPattern) ?? []
+    const [, seat, node] = String(text ?? '').match(SEAT_AT_END) ?? []
     if (seat && Object.hasOwn(SEATS, seat)) return { seat: seat as SeatName, node: node ?? null }
   }
   return null
@@ -137,14 +146,29 @@ function limited(cli: OrcaCli, slots: number): OrcaCli {
   }
 }
 
-/** Which of these Runs belong to this workspace. The rule is in one place for reading and for showing. */
-export function linkOf(run: RunRow, workers: WorkerRow[], family: Set<string>, launches: LaunchRecord[], workspace: string) {
-  const tag = run.objective.match(launchIdPattern)?.[1]
-  const launch = launches.find((record) => record.id === tag)
-  if (launch?.workspaceId === workspace) return { link: 'launched' as const, launch }
-  const here = workers.some((row) => row.run === run.id && row.workspace && family.has(row.workspace))
-  return here ? { link: 'workers' as const, launch: undefined } : null
+/**
+ * Which of these Runs belong to this workspace. A tag can be copied, so a Run is the launch's own only if
+ * the launched chat made its dispatches. When nobody can tell, all its workers must sit here. Without
+ * workers nothing supports the tag, and the launch is shown from its own record alone.
+ */
+export function linksOf(runs: RunRow[], workers: WorkerRow[], family: Set<string>, launches: LaunchRecord[], workspace: string,
+  creators: Map<string, string | null>) {
+  const links = new Map<string, Link>()
+  const near = (row: WorkerRow) => !!row.workspace && family.has(row.workspace)
+  for (const run of runs) if (workers.some((row) => row.run === run.id && near(row))) links.set(run.id, { link: 'workers' })
+  for (const launch of launchesHere(launches, workspace)) {
+    const tagged = runs.filter((run) => tagOf(run) === launch.id).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+    const own = tagged.find((run) => launch.sessionId && creators.get(run.id) === launch.sessionId)
+    const possible = tagged.filter((run) => (!launch.sessionId || !creators.get(run.id))
+      && links.has(run.id) && workers.every((row) => row.run !== run.id || near(row)))
+    const run = own ?? (possible.length === 1 ? possible[0] : undefined)
+    if (run) links.set(run.id, { link: 'launched', launch })
+  }
+  return links
 }
+export const tagOf = (run: RunRow) => run.objective.match(launchIdPattern)?.[1]
+const launchesHere = (launches: LaunchRecord[], workspace: string) =>
+  launches.filter((launch) => launch.workspaceId === workspace && launch.status !== 'failed')
 
 const DETAILED_RUNS = 12
 const PAGES = 10
@@ -202,10 +226,37 @@ export async function readOrca(source: OrcaCli, workspace: LocalWorkspace, launc
   ])
   if (!family) partial = true
 
+  const dispatches = new Map<string, Map<string, DispatchRecord | null>>()
+  async function dispatchOf(run: string, task: string) {
+    const known = dispatches.get(run) ?? new Map<string, DispatchRecord | null>()
+    dispatches.set(run, known)
+    if (!known.has(task)) {
+      known.set(task, await read(['orchestration', 'dispatch-show', '--task', task, '--full'], ({ dispatch: row }): DispatchRecord => {
+        if (row.task_id !== task || row.run_id !== run) throw new Error()
+        return { id: row.id, task, status: row.status, creator: row.creator_orca_session_id?.replace('orca_session_id:', '') ?? null, at: instant(row.dispatched_at) }
+      }))
+    }
+    return known.get(task)!
+  }
+  /** Workers can start helpers in the same Run, so a creator that is a worker itself does not count. */
+  async function creatorOf(run: string) {
+    const rows = (workers ?? []).filter((row) => row.run === run)
+    const helpers = new Set(rows.map((row) => row.session))
+    for (const task of [...new Set(rows.map((row) => row.task))].reverse().slice(0, 5)) {
+      const creator = (await dispatchOf(run, task))?.creator
+      if (creator && !helpers.has(creator)) return creator
+    }
+    return null
+  }
+
   const details = new Map<string, RunDetail>()
   const near = family ?? new Set([workspace.id])
+  const tags = new Set(launchesHere(launches, workspace.id).map((launch) => launch.id))
+  const creators = new Map(await Promise.all((runs ?? []).filter((run) => tags.has(tagOf(run) ?? ''))
+    .map(async (run) => [run.id, await creatorOf(run.id)] as const)))
+  const links = linksOf(runs ?? [], workers ?? [], near, launches, workspace.id, creators)
   const live = (run: RunRow) => workers?.some((row) => row.run === run.id && !['reported', 'failed', 'lost'].includes(row.state))
-  const linked = (runs ?? []).filter((run) => linkOf(run, workers ?? [], near, launches, workspace.id))
+  const linked = (runs ?? []).filter((run) => links.has(run.id))
     .sort((a, b) => Number(live(b)) - Number(live(a)) || (b.createdAt ?? 0) - (a.createdAt ?? 0))
   if (linked.slice(DETAILED_RUNS).some(live)) partial = true
 
@@ -218,24 +269,18 @@ export async function readOrca(source: OrcaCli, workspace: LocalWorkspace, launc
       read(['orchestration', 'inbox', '--run', run.id, '--pending-questions', '--full'], (reply) =>
         (reply.messages as Row[]).filter((row) => row.run_id === run.id && row.type === 'question').map(questionRow)),
     ])
-    const whole = linkOf(run, [], near, launches, workspace.id)?.link === 'launched'
+    const whole = links.get(run.id)?.link === 'launched'
     const seen = (workers ?? []).filter((row) => row.run === run.id && (whole || near.has(row.workspace ?? '')))
     const named = new Map(tasks?.map((task) => [task.id, task.dispatch]))
     // The latest dispatch of a task decides. task-list names it only while the task runs.
     const ask = new Set([
-      ...seen.slice(0, 1).map((row) => row.task),   // its creator is the coordinator
       ...seen.filter((row) => !named.get(row.task) && seen.filter((other) => other.task === row.task).length > 1).map((row) => row.task),
       ...(questions ?? []).flatMap((question) => question.task && !named.get(question.task) ? [question.task] : []),
     ])
-    const dispatches = new Map<string, DispatchRecord | null>()
     const waits: RunDetail['waits'] = new Map()
+    const creator = creators.get(run.id) ?? await creatorOf(run.id)
     await Promise.all([
-      ...[...ask].map(async (task) => dispatches.set(task, await read(
-        ['orchestration', 'dispatch-show', '--task', task, '--full'],
-        ({ dispatch: row }): DispatchRecord => {
-          if (row.task_id !== task || row.run_id !== run.id) throw new Error()
-          return { id: row.id, task, status: row.status, creator: row.creator_orca_session_id?.replace('orca_session_id:', '') ?? null, at: instant(row.dispatched_at) }
-        }))),
+      ...[...ask].map((task) => dispatchOf(run.id, task)),
       ...seen.filter((row) => row.state === 'working').map(async (row) => {
         const wait = await read(['orchestration', 'worker-show', '--dispatch', row.dispatch, '--full'], (reply) => ({
           // An absent field means Orca did not look. That is not a "no".
@@ -245,11 +290,11 @@ export async function readOrca(source: OrcaCli, workspace: LocalWorkspace, launc
         if (wait) waits.set(row.dispatch, wait)
       }),
     ])
-    details.set(run.id, { tasks, questions, dispatches, waits })
+    details.set(run.id, { creator, tasks, questions, dispatches: dispatches.get(run.id) ?? new Map(), waits })
   }))
 
   const problems: Problem[] = failures.includes('cli_missing') ? ['orca-cli-missing']
     : failures.length && !succeeded ? ['orca-unreachable']
     : failures.length || partial ? ['orca-partial'] : []
-  return { runs, workers, family, agents, details, problems }
+  return { runs, workers, family, agents, links, details, problems }
 }

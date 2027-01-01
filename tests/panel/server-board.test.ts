@@ -49,17 +49,18 @@ test('members of the same Run in another workspace stay out, with their question
 })
 
 test('a launch tag ties a Run only through its stored record and never reaches the panel', async () => {
-  const tagged = { runs: [run(1, `Ship it ${runTag(LAUNCH)} now`)] }
+  const tagged = { runs: [run(1, `Ship it ${runTag(LAUNCH)} now`)], workers: [worker(1)], tasks: { 1: [task(1)] } }
   const mine = await board(tagged, { launches: [launch()] })
   assert.deepEqual([mine.run.link, mine.run.objective, mine.run.coordinator?.key, mine.board.runs.length], ['launched', 'Ship it now', LAUNCH, 1])
-  assert.equal((await board(tagged)).board.unlinkedRuns, 1)
-  const theirs = await board(tagged, { launches: [launch({ workspaceId: AWAY })] })
+  assert.equal((await board(tagged)).run.link, 'workers')
+  assert.equal((await board({ runs: tagged.runs })).board.unlinkedRuns, 1)
+  const theirs = await board({ ...tagged, workers: [worker(1, { at: AWAY })] }, { launches: [launch({ workspaceId: AWAY })] })
   assert.deepEqual([theirs.board.runs, theirs.board.unlinkedRuns], [[], 0])
 })
 
 test('a Run without workers is a team that is forming, not a finished one', async () => {
   const tagged = { runs: [run(1, runTag(LAUNCH))] }
-  assert.equal((await board(tagged, { launches: [launch()] })).run.state, 'active')
+  assert.equal((await board(tagged, { launches: [launch()] })).run.state, 'starting')
   assert.equal((await board({ ...tagged, agents: [agent('boss', 'waiting')] }, { launches: [launch()] })).run.state, 'waiting')
   const quiet = await board({ ...tagged, agents: [agent('boss', 'done')] }, { launches: [launch()] })
   assert.deepEqual([quiet.run.state, quiet.run.coordinator?.state, quiet.board.next.code, quiet.board.next.owner], ['stalled', 'idle', 'reconcile', 'you'])
@@ -138,7 +139,7 @@ test('a question counts only from the dispatch that is asking now', async () => 
 
 test('an unmatched question shows without an asker in a launched Run only', async () => {
   const asked = { ...question(1, 5), payload: '{}' }
-  const tagged = { runs: [run(1, runTag(LAUNCH))], questions: { 1: [asked] } }
+  const tagged = { runs: [run(1, runTag(LAUNCH))], workers: [worker(1)], tasks: { 1: [task(1)] }, questions: { 1: [asked] } }
   assert.deepEqual((await board(tagged, { launches: [launch()] })).run.questions.map((one) => one.from), [null])
   assert.deepEqual((await board({ workers: [worker(1)], tasks: { 1: [task(1)] }, questions: { 1: [asked] } })).run.questions, [])
 })
@@ -220,9 +221,10 @@ test('no workspace and a remote one read nothing', () => {
 })
 
 test('private parts of agent text are removed', () => {
-  assert.equal(clean('in /Users/ann/a/b.ts, ~/x/y.md and /Users/ann'), 'in …/b.ts, …/y.md and …')
-  assert.equal(clean('use GUARD-TASK-DF6AA16C47171C22 for a/b and 1/2'), 'use … for a/b and 1/2')
-  assert.equal(clean('x'.repeat(20), 10).length, 10)
+  const folders = { workspace: '/Users/someone/here', home: '/Users/someone' }
+  assert.equal(clean('in /Users/ann/a/b.ts, ~/x/y.md and /Users/ann', 400, folders), 'in …/b.ts, …/y.md and …')
+  assert.equal(clean('use GUARD-TASK-DF6AA16C47171C22 for a/b and 1/2', 400, folders), 'use … for a/b and 1/2')
+  assert.equal(clean('x'.repeat(20), 10, folders).length, 10)
   assert.equal(instant('2027-01-01 03:00:00'), instant('2027-01-01T03:00:00Z'))
   assert.equal(instant('later'), null)
 })

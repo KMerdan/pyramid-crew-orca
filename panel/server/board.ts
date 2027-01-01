@@ -1,42 +1,59 @@
 // Readings in, Board out. Nothing here reads, waits or guesses.
 import { createHash } from 'node:crypto'
-import { launchIdPattern, type LaunchRecord, type LocalWorkspace } from '../facts.ts'
+import { homedir } from 'node:os'
+import type { LaunchRecord, LocalWorkspace } from '../facts.ts'
 import type { Board, Member, Problem, Project, Question, TeamRun } from '../protocol.ts'
 import type { BoardFacts, BoardReading } from './core.ts'
 import { nextStep } from './next.ts'
-import { linkOf, type AgentRow, type OrcaReading, type RunDetail, type RunRow, type WorkerRow } from './readings.ts'
+import { tagOf, type AgentRow, type Link, type OrcaReading, type RunDetail, type RunRow, type WorkerRow } from './readings.ts'
 
 /** A Run with what the next step needs. Only the TeamRun part reaches the panel. */
 export interface Team extends TeamRun {
   questionsRead: boolean
   /** Members at a prompt that only a person can answer. */
   prompts: string[]
-  /** Failed, lost and reported members whose result nobody has dealt with yet. */
-  broken: string[]
-  reported: string[]
+  /** What waits for somebody, and whose turn it is. */
+  asked: Open[]
+  broken: Open[]
+  reported: Open[]
   /** How to show a member. Worker side only. */
   places: Map<string, Place>
 }
+export interface Open { key: string | null; owner: 'coordinator' | 'you' }
 export interface Place { workspace: string; terminal: string | null }
 
 const TASKS = 200
 /** Orca lists a new chat shortly after it accepted the launch. */
 const SETTLING_MS = 60_000
+/** Orca wakes an idle coordinator for a report or a question within this time. After it, nobody is coming. */
+const WAKING_MS = 120_000
 
 /** The launch and seat tags, also where a title was cut short inside one. */
 const TAGS = /\s*\[(?:crew:[0-9a-f]*|seat:[a-z-]*(?: [a-z0-9-]*)?)(?:\]|(?:…|\.{3})?$)/gi
 
-/** Agents write these texts, so paths and Core's tokens can be in them. */
-export function clean(text: string, max = 400) {
-  const shown = text
-    .replace(TAGS, '')
-    .replace(/(?:file:\/\/)?(?:~|\/(?:Users|home|root|private|tmp|var|opt|etc|Volumes|Applications|Library|workspace|mnt))(?:\/[^\s/'"`<>()[\]{},;]+)+\/?/g,
+const ROOTS = 'Users|home|root|private|tmp|var|opt|etc|Volumes|Applications|Library|System|workspace|mnt|media|srv|data|usr|nix|run'
+const PATHS = new RegExp(`(?:file://)?(?:~\\w*|(?<!…)/(?:${ROOTS}))(?:/[^\\s/'"\`<>()[\\]{},;]+)+/?`, 'g')
+
+/** A folder we know is found as a whole, also with spaces in it, escaped or not. */
+const exactly = (folder: string) => new RegExp('(?:file://)?(?:/private)?'
+  + folder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '(?: |\\\\ |%20)') + '(?![\\w-])', 'g')
+
+/** Agents and plans write these texts, so paths and Core's tokens can be in them. */
+export const clean = (text: string, max: number, folders: { workspace: string; home: string }) =>
+  scrub(text, max, [folders.workspace], folders.home)
+
+function scrub(text: string, max: number, folders: string[], home: string) {
+  let known = text.replace(TAGS, '')
+  for (const folder of [...folders].sort((a, b) => b.length - a.length)) if (folder.length > 1) known = known.replace(exactly(folder), '…')
+  const shown = known
+    .replace(exactly(home), '~')
+    .replace(PATHS,
       (path) => {
         const parts = path.replace(/^file:\/\//, '').split('/').filter(Boolean)
         return parts.length > 2 ? '…/' + parts.pop() : '…'   // two parts can be somebody's home folder
       })
     .replace(/\b[A-Za-z]:\\[^\s'"`<>]+/g, (path) => '…\\' + path.split('\\').pop())
-    .replace(/\b(?:GUARD|CTX)-[A-Z0-9-]{8,}/g, '…')
+    .replace(/\b(?:GUARD|CTX)-[A-Z0-9-]{8,}/gi, '…')
     .trim()
   return shown.length > max ? shown.slice(0, max - 1) + '…' : shown
 }
@@ -49,11 +66,12 @@ function nodeIn(text: string, facts: BoardFacts | null) {
   return found.length === 1 ? found[0].id : null
 }
 
-const chatOf = (row: AgentRow | undefined) => row && clean(row.title, 120) || null
+type Text = (text: string, max?: number) => string
+const chatOf = (row: AgentRow | undefined, text: Text) => row && text(row.title, 120) || null
 
 const ended = (member: Member) => ['reported', 'failed', 'lost'].includes(member.state)
 
-function coordinatorOf(key: string, session: string | null, launch: LaunchRecord | undefined, agents: AgentRow[] | null, now: number) {
+function coordinatorOf(key: string, session: string | null, launch: LaunchRecord | undefined, agents: AgentRow[] | null, now: number, text: Text) {
   const row = agents?.find((agent) => agent.session === session)
   const fresh = launch && now - launch.at < SETTLING_MS
   const state: Member['state'] = !agents || !session ? 'unknown'
@@ -64,13 +82,21 @@ function coordinatorOf(key: string, session: string | null, launch: LaunchRecord
   const member: Member = {
     key, name: 'Coordinator', seat: 'coordinator', task: null, nodeId: null, state,
     agent: row?.agent ?? launch?.agent ?? null, model: launch?.model ?? null, since: null,
-    opens: workspace ? 'workspace' : null, chat: chatOf(row),
+    opens: workspace ? 'workspace' : null, chat: chatOf(row, text),
   }
   return { member, row, place: workspace ? { workspace, terminal: null } : null }
 }
 
-function teamOf(run: RunRow, link: 'launched' | 'workers', launch: LaunchRecord | undefined, orca: OrcaReading, detail: RunDetail,
-  family: Set<string>, facts: BoardFacts | null, now: number): Team {
+/** Core names a joint gate only for a group. */
+function planDone({ nodes, planId }: LaunchRecord, facts: BoardFacts | null) {
+  if (!facts) return false
+  if (facts.context.planId !== planId) return true
+  const gate = nodes.length > 1 && facts.gates.find((one) => !nodes.includes(one.id) && nodes.every((id) => one.covers.includes(id)))
+  return nodes.length > 0 && [...nodes, ...gate ? [gate.id] : []].every((id) => facts.verified.includes(id))
+}
+
+function teamOf(run: RunRow, { link, launch }: Link, orca: OrcaReading, detail: RunDetail,
+  family: Set<string>, facts: BoardFacts | null, now: number, text: Text): Team {
   const { tasks, questions, dispatches, waits } = detail
   const places = new Map<string, Place>()
   const prompts: string[] = []
@@ -98,15 +124,15 @@ function teamOf(run: RunRow, link: 'launched' | 'workers', launch: LaunchRecord 
         prompts.push(row.dispatch)
       } else if (state === 'working' && agent?.state === 'done') state = 'idle'
       if (row.workspace) places.set(row.dispatch, { workspace: row.workspace, terminal: row.terminal })
-      const title = clean(task?.title || task?.name || '', 200)
-      const name = clean(task?.name ?? '', 120)
+      const title = text(task?.title || task?.name || '', 200)
+      const name = text(task?.name ?? '', 120)
       const tag = task?.seat
       members.push({
-        key: row.dispatch, name: name || clean(title, 120) || id, seat: tag?.seat ?? null, task: title || null,
+        key: row.dispatch, name: name || text(title, 120) || id, seat: tag?.seat ?? null, task: title || null,
         nodeId: tag ? facts?.tasks.find((one) => one.id === tag.node)?.id ?? null : nodeIn(`${name} ${title}`, facts), state, agent: row.agent, model: row.model,
         since: ['reported', 'failed', 'lost'].includes(state) ? task?.completedAt ?? null
           : waits.get(row.dispatch)?.since ?? dispatches.get(id)?.at ?? null,
-        opens: !row.workspace ? null : row.terminal ? 'terminal' : 'workspace', chat: chatOf(agent),
+        opens: !row.workspace ? null : row.terminal ? 'terminal' : 'workspace', chat: chatOf(agent, text),
       })
     }
   }
@@ -120,58 +146,76 @@ function teamOf(run: RunRow, link: 'launched' | 'workers', launch: LaunchRecord 
     if (asker && ended(asker)) return []
     // In a Run that also works elsewhere, a question without a visible asker may be someone else's.
     if (!asker && link === 'workers') return []
-    return [{ id: question.id, from: asker?.key ?? null, text: clean(question.text, 2000), askedAt: question.askedAt }]
+    return [{ id: question.id, from: asker?.key ?? null, text: text(question.text, 2000), askedAt: question.askedAt }]
   })
   for (const member of members) if (['working', 'idle'].includes(member.state) && asked.some((question) => question.from === member.key)) member.state = 'waiting'
 
-  const creator = [...dispatches.values()].find((one) => one?.creator)?.creator ?? null
-  const { member: coordinator, row: chat, place } = coordinatorOf(launch?.id ?? run.id, creator ?? launch?.sessionId ?? null, launch, orca.agents, now)
+  const { member: coordinator, row: chat, place } =
+    coordinatorOf(launch?.id ?? run.id, launch?.sessionId ?? detail.creator, launch, orca.agents, now, text)
   if (place) places.set(coordinator.key, place)
-  if (link === 'launched' && (chat?.state === 'waiting' || chat?.state === 'blocked')) prompts.push(coordinator.key)
 
-  // A result is open while Core still holds its claim, or while an idle coordinator has not had a turn since.
-  const claimed = new Set(facts?.tasks.filter((task) => task.claimed).map((task) => task.id))
-  const open = (member: Member) => (!!member.nodeId && claimed.has(member.nodeId))
-    || (!!chat && chat.state !== 'working' && member.since !== null && chat.updatedAt < member.since)
-    // Orca still counts a lost worker's dispatch as running, so somebody has to settle it.
-    || (member.state === 'lost' && member.since === null)
-  const unfinished = link === 'launched' && (!tasks?.length || tasks.some((task) => !['completed', 'failed'].includes(task.status)))
   const is = (...states: Member['state'][]) => members.some((member) => states.includes(member.state))
   // Elsewhere a coordinator may be busy with other work, so there it counts only for a worker that waits for it.
-  const lead = link === 'launched' || is('idle') ? coordinator.state : null
-  // A coordinator that ended its turn while others work is normal. Only when nobody is left does it stall.
-  const unsettled = is('idle') || (unfinished && lead !== 'lost')
+  const lead = launch || is('idle') || asked.length ? coordinator.state : null
+  if (lead === 'waiting') prompts.unshift(coordinator.key)
+
+  const waking = (at: number | null) => chat?.state === 'done' && at !== null && chat.updatedAt < at && now - at < WAKING_MS
+  const turn = (key: string | null, at: number | null): Open =>
+    ({ key, owner: chat?.state === 'working' || waking(at) ? 'coordinator' : 'you' })
+  const claimed = new Set(facts?.tasks.filter((task) => task.claimed).map((task) => task.id))
+  /** A result stays open until its coordinator had a turn after it. */
+  const open = (member: Member) => {
+    const { since, state, nodeId } = member
+    const held = !!nodeId && claimed.has(nodeId)
+    // Orca still counts a lost worker's dispatch as running, so somebody has to settle it.
+    if (since === null && state === 'lost') return true
+    if (!chat) return held
+    if (since !== null && chat.updatedAt < since) return true
+    if (chat.state === 'working') return held || (since !== null && now - since < WAKING_MS)
+    // Its coordinator stopped with this failure unsolved.
+    return !!launch && state !== 'reported' && !members.some((other) => other !== member && !!nodeId && other.nodeId === nodeId)
+  }
+
   const state: TeamRun['state'] = !tasks || !questions || !orca.workers ? 'unknown'
     : asked.length || prompts.length ? 'waiting'
     : is('working') || lead === 'working' ? 'active'
     : is('starting') || lead === 'starting' ? 'starting'
+    : members.some((member) => ended(member) && waking(member.since)) ? 'active'
+    : launch?.status === 'dismissed' && orca.agents ? 'settled'
     : is('unknown') || lead === 'unknown' ? 'unknown'
-    : unsettled ? 'stalled' : 'settled'
+    : launch ? (coordinator.state === 'lost' || planDone(launch, facts) ? 'settled' : 'stalled')
+    : is('idle') ? 'stalled' : 'settled'
+  // An earlier team asks for nothing. What it left behind shows in Core.
+  const opened = (...states: Member['state'][]) => launch && state === 'settled' ? []
+    : members.filter((member) => states.includes(member.state) && open(member)).map((member) => turn(member.key, member.since))
   return {
-    id: run.id, objective: clean(run.objective), link, state, coordinator, members,
-    questions: asked, createdAt: run.createdAt, dismissable: false,
+    id: run.id, objective: text(run.objective), link, state, coordinator, members,
+    questions: asked, createdAt: run.createdAt, launchId: launch?.id ?? null,
+    dismissable: !!launch && !!orca.agents && !!tasks && !!questions && !!orca.workers && (state === 'stalled' || state === 'unknown'),
     questionsRead: !!questions, prompts, places,
-    broken: members.filter((member) => (member.state === 'failed' || member.state === 'lost') && open(member)).map((member) => member.key),
-    reported: members.filter((member) => member.state === 'reported' && open(member)).map((member) => member.key),
+    asked: asked.map((question) => turn(question.from, question.askedAt)), broken: opened('failed', 'lost'), reported: opened('reported'),
   }
 }
 
-/** A launch whose Run has not appeared. Until the owner or a Run settles it, it may be a running team. */
-function launchOnly(launch: LaunchRecord, orca: OrcaReading, started: ReadonlySet<string>, now: number): Team {
-  const { member: coordinator, row, place } = coordinatorOf(launch.id, launch.sessionId, launch, orca.agents, now)
+/** A launch without a worker that proves its Run. Its coordinator may still be starting, or do the work alone. */
+function launchOnly(launch: LaunchRecord, orca: OrcaReading, started: ReadonlySet<string>, facts: BoardFacts | null, now: number, text: Text): Team {
+  const { member: coordinator, row, place } = coordinatorOf(launch.id, launch.sessionId, launch, orca.agents, now, text)
   const pending = launch.status === 'starting' && started.has(launch.id)
-  const places = new Map<string, Place>(place ? [[launch.id, place]] : [])
   if (pending) coordinator.state = 'starting'
+  const lead = coordinator.state
   const uncertain = !pending && launch.status !== 'launched'
-  const gone = coordinator.state === 'lost' || !launch.sessionId   // without a session nobody but the owner can look
-  const asks = row?.state === 'waiting' || row?.state === 'blocked'
-  const state = pending ? 'starting' : uncertain || coordinator.state === 'lost' || coordinator.state === 'unknown' ? 'unknown'
-    : coordinator.state === 'waiting' ? 'waiting' : coordinator.state === 'idle' ? 'stalled' : 'starting'
+  const state = lead === 'waiting' ? 'waiting'
+    : pending || lead === 'working' ? 'starting'
+    : lead === 'lost' && orca.workers && orca.runs?.some((run) => tagOf(run) === launch.id) ? 'settled'
+    : uncertain || lead === 'lost' || lead === 'unknown' ? 'unknown'
+    : lead !== 'idle' ? 'starting' : planDone(launch, facts) ? 'settled' : 'stalled'
   return {
-    id: launch.id, objective: '', link: 'launched', state, coordinator, members: [], questions: [], createdAt: launch.at,
-    // If Orca's Runs or agents are unreadable, the team may well be there.
-    dismissable: !!orca.runs && !pending && (uncertain || state === 'stalled' || (!!orca.agents && gone)),
-    questionsRead: true, prompts: asks ? [launch.id] : [], broken: [], reported: [], places,
+    id: launch.id, objective: '', link: 'launched', state, coordinator, members: [], questions: [], createdAt: launch.at, launchId: launch.id,
+    // If Orca could not be read, the team may well be there. Without a session nobody but the owner can look.
+    dismissable: !!orca.runs && !!orca.workers && !pending && lead !== 'working' && state !== 'settled'
+      && (uncertain || state === 'stalled' || (!!orca.agents && (lead === 'lost' || !launch.sessionId))),
+    questionsRead: true, prompts: lead === 'waiting' ? [launch.id] : [], asked: [], broken: [], reported: [],
+    places: new Map(place ? [[launch.id, place]] : []),
   }
 }
 
@@ -179,17 +223,23 @@ function launchOnly(launch: LaunchRecord, orca: OrcaReading, started: ReadonlySe
 export function teamsOf(workspace: LocalWorkspace, orca: OrcaReading, launches: LaunchRecord[], started: ReadonlySet<string>,
   facts: BoardFacts | null, now: number): Team[] {
   const family = orca.family ?? new Set([workspace.id])
-  const appeared = new Set<string>()
+  const text = textFor(workspace, family)
   const teams = (orca.runs ?? []).flatMap((run) => {
-    const tie = linkOf(run, orca.workers ?? [], family, launches, workspace.id)
-    if (tie?.launch) appeared.add(tie.launch.id)
+    const link = orca.links.get(run.id)
     const detail = orca.details.get(run.id)
-    return tie && detail ? [teamOf(run, tie.link, tie.launch, orca, detail, family, facts, now)] : []
+    return link && detail ? [teamOf(run, link, orca, detail, family, facts, now, text)] : []
   })
+  const appeared = new Set([...orca.links.values()].map((link) => link.launch?.id))
   const waiting = launches.filter((launch) => launch.workspaceId === workspace.id && !appeared.has(launch.id)
     && launch.status !== 'failed' && launch.status !== 'dismissed')
-  return [...teams, ...waiting.map((launch) => launchOnly(launch, orca, started, now))]
+  return [...teams, ...waiting.map((launch) => launchOnly(launch, orca, started, facts, now, text))]
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+}
+
+/** Cleans with every folder this board can speak about. A worktree's ID ends with its folder. */
+function textFor(workspace: LocalWorkspace, family: Iterable<string>): Text {
+  const folders = [workspace.path, ...[...family].flatMap((id) => id.split('::')[1] ?? [])]
+  return (text, max = 400) => scrub(text, max, folders, homedir())
 }
 
 /** Runs that no worker and no known launch ties to any workspace. Runs of other workspaces are not counted. */
@@ -197,14 +247,14 @@ function unlinked(orca: OrcaReading, launches: LaunchRecord[]) {
   if (!orca.runs || !orca.workers) return null
   const worked = new Set(orca.workers.map((row) => row.run))
   return orca.runs.filter((run) => !worked.has(run.id)
-    && !launches.some((launch) => launch.id === run.objective.match(launchIdPattern)?.[1])).length
+    && !launches.some((launch) => launch.id === tagOf(run))).length
 }
 
 const NO_PROJECT: Project = {
   state: 'none', title: null, goal: null, lifecycle: null, progress: null, tasks: [], tasksOmitted: 0, models: null,
 }
 
-function projectOf(core: BoardReading): Project {
+function projectOf(core: BoardReading, text: Text): Project {
   if (core.state !== 'ready') return { ...NO_PROJECT, state: core.state }
   const { title, goal, lifecycle, progress, tasks, models } = core.facts
   // Keep Core's order. Only in a very long plan do finished tasks give way.
@@ -212,8 +262,8 @@ function projectOf(core: BoardReading): Project {
   let finished = 0
   const shown = tasks.length <= TASKS ? tasks : tasks.filter((task) => task.state !== 'verified' || ++finished <= room).slice(0, TASKS)
   return {
-    state: 'ready', title: clean(title), goal: goal ? clean(goal, 1000) : null, lifecycle, progress,
-    tasks: shown.map((task) => ({ ...task, title: clean(task.title, 200) })), tasksOmitted: tasks.length - shown.length, models,
+    state: 'ready', title: text(title), goal: goal ? text(goal, 1000) : null, lifecycle, progress,
+    tasks: shown.map((task) => ({ ...task, title: text(task.title, 200) })), tasksOmitted: tasks.length - shown.length, models,
   }
 }
 
@@ -233,7 +283,8 @@ export function reduceBoard({ workspace, core, orca, launches, started, now }: R
     next: { code: 'unknown', owner: 'none', member: null, nodes: [] }, problems: [], observedAt: now,
   }
   if (!workspace) return { board, places }
-  board.workspace = { id: publicId(workspace.id), name: clean(workspace.name, 120), branch: workspace.branch }
+  const text = textFor(workspace, orca?.family ?? [])
+  board.workspace = { id: publicId(workspace.id), name: text(workspace.name, 120), branch: workspace.branch }
   if (!workspace.isLocal || !orca) {
     board.project = { ...NO_PROJECT, state: 'unreadable' }
     board.problems = ['remote-workspace']
@@ -244,9 +295,9 @@ export function reduceBoard({ workspace, core, orca, launches, started, now }: R
   const problems: Problem[] = [...orca.problems]
   if (core.state === 'unreadable') problems.push(core.problem)
   if (core.state === 'ready' && !core.facts.models) problems.push('models-unknown')
-  board.project = projectOf(core)
-  board.runs = teams.map(({ id, objective, link, state, coordinator, members, questions, createdAt, dismissable }) =>
-    ({ id, objective, link, state, coordinator, members, questions, createdAt, dismissable }))
+  board.project = projectOf(core, text)
+  board.runs = teams.map(({ id, objective, link, state, coordinator, members, questions, createdAt, launchId, dismissable }) =>
+    ({ id, objective, link, state, coordinator, members, questions, createdAt, launchId, dismissable }))
   board.unlinkedRuns = unlinked(orca, launches)
   board.next = nextStep({ core, teams, orcaRead: !!orca.runs && !!orca.workers && !!orca.family })
   board.problems = problems

@@ -1,7 +1,8 @@
 // The one next step. The order of this table is the order of importance.
+import { offered } from '../facts.ts'
 import type { NextStep } from '../protocol.ts'
 import type { BoardReading } from './core.ts'
-import type { Team } from './board.ts'
+import type { Open, Team } from './board.ts'
 
 export interface Situation {
   core: BoardReading
@@ -17,34 +18,27 @@ const say = (code: NextStep['code'], owner: NextStep['owner'], nodes: string[] =
   ({ code, owner, member, nodes })
 
 const facts = ({ core }: Situation) => core.state === 'ready' && core.facts.lifecycle === 'active' ? core.facts : null
-const coordinated = (team: Team) => !!team.coordinator && !['lost', 'unknown'].includes(team.coordinator.state)
+const offer = (now: Situation, step: ReturnType<typeof offered>['step']) => {
+  const plan = facts(now)
+  const next = plan && offered(plan)
+  return next?.step === step ? next.ids : null
+}
 
-function member(team: Team | undefined, key: string | undefined, code: NextStep['code']): Answer {
-  const found = team?.members.find((one) => one.key === key)
-  return found ? say(code, coordinated(team!) ? 'coordinator' : 'you', found.nodeId ? [found.nodeId] : [], found.key) : null
+function first(teams: Team[], pick: (team: Team) => Open[], code: NextStep['code']): Answer {
+  const team = teams.find((one) => pick(one).length)
+  if (!team) return null
+  const [{ key, owner }] = pick(team)
+  const node = team.members.find((one) => one.key === key)?.nodeId
+  return say(code, owner, node ? [node] : [], key)
 }
 
 export const NEXT: [name: string, rule: (now: Situation) => Answer][] = [
-  ['question', ({ teams, orcaRead }) => {
-    for (const team of teams) {
-      const question = team.questions[0]
-      if (question) return say('answer-question', coordinated(team) ? 'coordinator' : 'you', [], question.from)
-    }
-    for (const team of teams) {
-      // Waiting at a prompt: only a person can answer that.
-      const waiting = [team.coordinator, ...team.members].find((one) => one && team.prompts.includes(one.key))
-      if (waiting) return say('answer-question', 'you', waiting.nodeId ? [waiting.nodeId] : [], waiting.key)
-    }
-    return orcaRead && teams.every((team) => team.questionsRead) ? null : 'unknown'
-  }],
-  ['failed', ({ teams }) => {
-    const team = teams.find((one) => one.broken.length)
-    return member(team, team?.broken[0], 'reconcile')
-  }],
-  ['report', ({ teams }) => {
-    const team = teams.find((one) => one.reported.length)
-    return member(team, team?.reported[0], 'review-report')
-  }],
+  // Only a person can clear a prompt, and a coordinator that waits at one answers nobody.
+  ['question', ({ teams, orcaRead }) => first(teams, (team) => team.prompts.map((key) => ({ key, owner: 'you' })), 'answer-question')
+    ?? first(teams, (team) => team.asked, 'answer-question')
+    ?? (orcaRead && teams.every((team) => team.questionsRead) ? null : 'unknown')],
+  ['failed', ({ teams }) => first(teams, (team) => team.broken, 'reconcile')],
+  ['report', ({ teams }) => first(teams, (team) => team.reported, 'review-report')],
   ['team', ({ teams }) => {
     const team = teams.find((one) => ['starting', 'active', 'waiting'].includes(one.state))
     if (!team) {
@@ -58,25 +52,25 @@ export const NEXT: [name: string, rule: (now: Situation) => Answer][] = [
     return say('wait-for-team', busy ? 'member' : 'coordinator', busy?.nodeId ? [busy.nodeId] : [], busy?.key ?? team.coordinator?.key ?? null)
   }],
   ['plan', ({ core }) => core.state === 'none' ? say('no-plan', 'you') : core.state === 'unreadable' ? 'unknown' : null],
-  ['check', (now) => {
-    const nodes = facts(now)?.checkable ?? []
-    return nodes.length ? say('run-check', 'you', nodes) : null
+  ['held', (now) => {
+    const nodes = offer(now, 'held')
+    return nodes && say('reconcile', 'you', nodes)
   }],
-  ['claimed', (now) => {
-    const held = facts(now)?.tasks.filter((task) => task.claimed || task.state === 'working' || task.state === 'paused') ?? []
-    return held.length ? say('reconcile', 'you', held.map((task) => task.id)) : null
+  ['check', (now) => {
+    const nodes = offer(now, 'check')
+    return nodes && say('run-check', 'you', nodes)
   }],
   ['blocker', (now) => {
     const nodes = facts(now)?.blockers ?? []
     return nodes.length ? say('resolve-blocker', 'you', nodes) : null
   }],
-  ['ready', (now) => {
-    const plan = facts(now)
-    const nodes = plan?.groups[0]?.ids ?? plan?.serial.slice(0, 1) ?? []
-    return nodes.length ? say('start-team', 'you', nodes) : null
+  ['build', (now) => {
+    const nodes = offer(now, 'build')
+    return nodes && say('start-team', 'you', nodes)
   }],
   ['close', (now) => facts(now)?.closureReady ? say('confirm-close', 'you') : null],
-  ['complete', ({ core }) => core.state === 'ready' && core.facts.lifecycle !== 'active' ? say('complete', 'none') : null],
+  ['complete', ({ core }) => core.state !== 'ready' || core.facts.lifecycle === 'active' ? null
+    : say(core.facts.lifecycle === 'completed' ? 'complete' : 'plan-ended', 'none')],
 ]
 
 export function nextStep(now: Situation): NextStep {

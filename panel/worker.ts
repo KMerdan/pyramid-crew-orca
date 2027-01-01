@@ -58,7 +58,7 @@ export default function activate(orca: OrcaWorkerApi) {
         return { coreRuntime: text('coreRuntime'), pythonPath: text('pythonPath') }
       },
     }),
-    skillDir: fileURLToPath(new URL('../bot/skills/pyramid-crew', import.meta.url)),
+    pluginDir,
     now: Date.now,
   })
   stop = service.stop

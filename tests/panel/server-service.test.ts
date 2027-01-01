@@ -16,7 +16,7 @@ function setup(now: Partial<World> = {}, options: {
   }
   const { cli, calls } = orca(state.world)
   const service = createService({
-    cli, skillDir: 'skill', now: () => NOW, burstMs: 5,
+    cli, pluginDir: 'plugin', now: () => NOW, burstMs: 5,
     host: {
       workspace: async () => state.focus,
       focusTerminal: async (id) => { state.opened.push(id); if (!state.terminals) throw new Error('gone'); return true },
@@ -117,9 +117,9 @@ test('opening uses the terminal, else the workspace, and only what this board sh
 })
 
 test('a team blocks another one until it has settled or its owner said so', async () => {
-  const busy = async (now: Partial<World>, records: LaunchRecord[] = []) => {
+  const busy = async (now: Partial<World>, records: LaunchRecord[] = [], facts: BoardReading = { state: 'none' }) => {
     const { state } = setup({ runs: [], ...now }, { records })
-    return state.deps.teamRunning(workspace())
+    return state.deps.teamRunning(workspace(), facts)
   }
   const tagged = [run(1, runTag(LAUNCH))]
   const done = { runs: tagged, workers: [worker(1, { state: 'succeeded' })], tasks: { 1: [task(1, 'completed')] } }
@@ -129,7 +129,10 @@ test('a team blocks another one until it has settled or its owner said so', asyn
   assert.equal(await busy({}, [launch()]), true, 'its Run has not appeared')
   assert.equal(await busy({ agents: [] }, [launch()]), true, 'also when its coordinator is gone')
   assert.equal(await busy({ runs: tagged }, [launch()]), true)
-  assert.equal(await busy({ ...done, agents: [agent('boss', 'done')] }, [launch()]), false)
+  const quiet = { ...done, agents: [agent('boss', 'done')] }
+  assert.equal(await busy(quiet, [launch()]), true, 'every worker ended, but the work is not checked')
+  assert.equal(await busy(quiet, [launch()], core({ verified: ['TASK-1'] })), false)
+  assert.equal(await busy(quiet, [launch({ status: 'dismissed' })]), false)
   assert.equal(await busy({}, [launch({ id: 'abcdef012346', status: 'failed' }), launch({ status: 'dismissed' })]), false)
   assert.equal(await busy({}, [launch({ workspaceId: AWAY })]), false)
   assert.equal(await busy({ runs: [run(1)], workers: [worker(1)], tasks: { 1: [task(1)] } }), true, 'a team started elsewhere counts')
@@ -141,8 +144,11 @@ test('dismissing looks for the Run again first', async () => {
   const lost = launch({ status: 'uncertain', sessionId: null })
   const { state, service } = setup({ runs: [] }, { records: [lost] })
   state.world.runs = [run(1, runTag(LAUNCH))]
+  state.world.workers = [worker(1)]
+  state.world.tasks = { 1: [task(1)] }
   assert.deepEqual(await service.dismiss({ launchId: LAUNCH }), { dismissed: false })
   state.world.runs = []
+  state.world.workers = []
   state.world.fail = { 'orchestration run-list': 'x' }
   assert.deepEqual(await service.dismiss({ launchId: LAUNCH }), { dismissed: false })
   state.world.fail = {}

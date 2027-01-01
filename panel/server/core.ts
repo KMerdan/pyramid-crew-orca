@@ -6,8 +6,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 import type { CoreFacts, CoreReading } from '../facts.ts'
 import type { Problem } from '../protocol.ts'
 
-/** The contract's facts plus what only the next step needs: what really stops, and what can be checked now. */
-export interface BoardFacts extends CoreFacts { blockers: string[]; checkable: string[] }
+/** The contract's facts plus what tells that a team is over. verified also names outcomes and the intent. */
+export interface BoardFacts extends CoreFacts { verified: string[]; gates: { id: string; covers: string[] }[] }
 export type BoardReading = Exclude<CoreReading, { state: 'ready' }> | { state: 'ready'; facts: BoardFacts }
 
 /** core_reader.py's READERS, newest first. A test compares the two. */
@@ -51,9 +51,15 @@ export interface CoreDeps {
   home: string
   env: Record<string, string | undefined>
   settings(): Promise<CoreSettings>
+  /** Where to look when PATH has no usable python3. Orca started from the Dock gets a short PATH. */
+  pythons?: string[]
 }
 
-export function createCoreReader({ pluginDir, home, env, settings }: CoreDeps) {
+export function createCoreReader({ pluginDir, home, env, settings, pythons = [
+  '/opt/homebrew/bin/python3', '/usr/local/bin/python3', join(home, '.local/bin/python3'),
+] }: CoreDeps) {
+  let found = 'python3'
+
   function run(python: string, root: string, runtime: string, slots: number): Promise<BoardReading> {
     const kept = Object.fromEntries(['PATH', 'TMPDIR', 'LANG'].flatMap((name) => env[name] ? [[name, env[name]]] : []))
     const args = ['-E', '-s', '-B', join(pluginDir, 'crew_board.py'), '--project', root, '--runtime', runtime, '--slots', String(slots)]
@@ -73,11 +79,20 @@ export function createCoreReader({ pluginDir, home, env, settings }: CoreDeps) {
       const runtime = await findRuntime(root, coreRuntime, home)
       if (typeof runtime === 'string') return unreadable(runtime)
       if (pythonPath && (!isAbsolute(pythonPath) || inside(pythonPath, await realpath(root)))) return unreadable('python-missing')
-      const first = await run(pythonPath || 'python3', root, runtime.path, slots)
+      const read = async () => {
+        if (pythonPath) return run(pythonPath, root, runtime.path, slots)
+        let reading = await run(found, root, runtime.path, slots)
+        for (const python of ['python3', ...pythons]) {
+          if (reading.state !== 'unreadable' || reading.problem !== 'python-missing') break
+          reading = await run(found = python, root, runtime.path, slots)
+        }
+        return reading
+      }
+      const first = await read()
       // A team writes often and briefly. One more look avoids a flickering board.
       if (first.state !== 'unreadable' || first.problem !== 'core-changed') return first
       await delay(400)
-      return await run(pythonPath || 'python3', root, runtime.path, slots)
+      return await read()
     } catch {
       return unreadable('core-unreadable')
     }

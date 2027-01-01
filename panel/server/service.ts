@@ -1,9 +1,9 @@
 // Answers the panel's requests. Every answer is for the workspace focused when it leaves.
-import type { LaunchRecord, LaunchStore, LocalWorkspace, OrcaCli, StarterDeps } from '../facts.ts'
+import type { CoreReading, LaunchRecord, LaunchStore, LocalWorkspace, OrcaCli, StarterDeps } from '../facts.ts'
 import type { Board, CrewRequests, LaunchReply, Proposal, Refusal } from '../protocol.ts'
 import type { Starter } from '../start/index.ts'
 import { reduceBoard, teamsOf, type Place } from './board.ts'
-import type { BoardReading } from './core.ts'
+import type { BoardFacts, BoardReading } from './core.ts'
 import { readOrca } from './readings.ts'
 
 export interface Host {
@@ -20,7 +20,7 @@ export interface ServiceDeps {
   cli: OrcaCli
   readCore(root: string, slots: number): Promise<BoardReading>
   store: LaunchStore
-  skillDir: string
+  pluginDir: string
   now(): number
   createStarter(deps: StarterDeps): Starter
   burstMs?: number
@@ -78,18 +78,20 @@ export function createService(deps: ServiceDeps) {
     throw new FocusMoved()
   }
 
-  async function teamRunning(workspace: LocalWorkspace) {
+  async function teamRunning(workspace: LocalWorkspace, core: CoreReading) {
     try {
       const launches = await store.list()
       const orca = await readOrca(cli, workspace, launches)
-      return orca.problems.length > 0 || teamsOf(workspace, orca, launches, started, null, now()).some((team) => team.state !== 'settled')
+      // The starter hands back what readCore gave it.
+      const facts = core.state === 'ready' ? core.facts as BoardFacts : null
+      return orca.problems.length > 0 || teamsOf(workspace, orca, launches, started, facts, now()).some((team) => team.state !== 'settled')
     } catch {
       return true
     }
   }
 
   const starter = deps.createStarter({
-    cli, readCore, skillDir: deps.skillDir, now, teamRunning,
+    cli, readCore, pluginDir: deps.pluginDir, now, teamRunning,
     store: {
       list: () => store.list(),
       async put(record) {
@@ -164,9 +166,9 @@ export function createService(deps: ServiceDeps) {
       const launches = await store.list()
       const record = launches.find((one: LaunchRecord) => one.id === launchId && one.workspaceId === workspace.id)
       if (!record) return { dismissed: false }
-      // Look again: its Run can have appeared since the panel was drawn.
+      // Look again: somebody can have started to work since the panel was drawn.
       const orca = await readOrca(cli, workspace, launches)
-      const team = teamsOf(workspace, orca, launches, started, null, now()).find((one) => one.id === record.id)
+      const team = teamsOf(workspace, orca, launches, started, null, now()).find((one) => one.launchId === record.id)
       if (!team?.dismissable) return { dismissed: false }
       await store.put({ ...record, status: 'dismissed' })
       changed()

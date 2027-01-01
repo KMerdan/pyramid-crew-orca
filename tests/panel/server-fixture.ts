@@ -102,6 +102,6 @@ export const core = (change: Partial<BoardFacts> = {}): BoardReading => ({ state
   root: '/Users/someone/here', runtime: '/Users/someone/runtime',
   context: { id: 'CTX-SECRET', planId: 'PLAN-001', planRevision: 1, graphVersion: 1 },
   lifecycle: 'active', title: 'Plan', goal: 'Goal', progress: { implemented: 0, executable: 1, verified: 0, primary: 1 },
-  tasks: [], groups: [], serial: [], pendingAudits: [], closureReady: false, blockers: [], checkable: [],
+  tasks: [], groups: [], serial: [], pendingAudits: [], closureReady: false, blockers: [], checkable: [], verified: [], gates: [],
   models: { host: 'claude', roles: { plan: 'a', execute: 'b', check: 'c', advise: 'd' } }, ...change,
 } })
