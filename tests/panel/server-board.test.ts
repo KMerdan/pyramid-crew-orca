@@ -83,6 +83,9 @@ test('a launch without a Run shows what is known and only the owner can settle a
   assert.deepEqual(await view({}, { status: 'starting', sessionId: null }), [[LAUNCH, 'unknown', true]], 'left by an earlier worker process')
   for (const status of ['failed', 'dismissed'] as const) assert.deepEqual(await view({}, { status }), [])
   assert.deepEqual(await view({ fail: { 'agent list': 'x' } }, {}), [[LAUNCH, 'unknown', false]])
+  for (const list of ['run-list', 'worker-list']) {
+    assert.deepEqual(await view({ agents: [agent('boss', 'done')], fail: { [`orchestration ${list}`]: 'x' } }, {}), [[LAUNCH, 'unknown', false]])
+  }
   assert.deepEqual(await view({ fail: { 'orchestration run-list': 'x' } }, { status: 'uncertain', sessionId: null }), [[LAUNCH, 'unknown', false]])
 })
 

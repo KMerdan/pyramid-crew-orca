@@ -206,7 +206,8 @@ function launchOnly(launch: LaunchRecord, orca: OrcaReading, started: ReadonlySe
   const uncertain = !pending && launch.status !== 'launched'
   const state = lead === 'waiting' ? 'waiting'
     : pending || lead === 'working' ? 'starting'
-    : lead === 'lost' && orca.workers && orca.runs?.some((run) => tagOf(run) === launch.id) ? 'settled'
+    : !orca.runs || !orca.workers ? 'unknown'   // its team may be there, unread
+    : lead === 'lost' && orca.runs.some((run) => tagOf(run) === launch.id) ? 'settled'
     : uncertain || lead === 'lost' || lead === 'unknown' ? 'unknown'
     : lead !== 'idle' ? 'starting' : planDone(launch, facts) ? 'settled' : 'stalled'
   return {

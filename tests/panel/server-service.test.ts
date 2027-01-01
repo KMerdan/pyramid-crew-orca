@@ -161,6 +161,21 @@ test('dismissing looks for the Run again first', async () => {
   service.stop()
 })
 
+test('a stalled team with a Run is dismissed by its launch, which frees the next one', async () => {
+  const { state, service } = setup({ runs: [run(1, runTag(LAUNCH))], workers: [worker(1, { state: 'succeeded' })],
+    tasks: { 1: [task(1, 'completed')] }, agents: [agent('boss', 'done')] }, { records: [launch()] })
+  const [team] = (await service.board()).runs
+  assert.deepEqual([team.id, team.state, team.dismissable], [`run_${hex(1)}`, 'stalled', true])
+  assert.deepEqual(await service.dismiss({ launchId: team.id }), { dismissed: false })
+  state.world.agents = [agent('boss')]
+  assert.deepEqual(await service.dismiss({ launchId: LAUNCH }), { dismissed: false }, 'its coordinator works again')
+  state.world.agents = [agent('boss', 'done')]
+  assert.deepEqual(await service.dismiss({ launchId: team.launchId }), { dismissed: true })
+  const [after] = (await service.board()).runs
+  assert.deepEqual([after.state, await state.deps.teamRunning(workspace(), { state: 'none' })], ['settled', false])
+  service.stop()
+})
+
 test('the owner can look at the workspace of a launch whose chat is gone', async () => {
   for (const record of [launch(), launch({ status: 'uncertain', sessionId: null }), launch({ status: 'starting', sessionId: null })]) {
     const { state, service } = setup({ runs: [], agents: [] }, { records: [record] })
