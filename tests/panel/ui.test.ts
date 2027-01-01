@@ -248,3 +248,14 @@ test('the header wears the mark of Crew, not the pyramid of Monitor', () => {
   assert.equal(logo.split('<path').length - 1, 2)   // one layer, and the two chevrons
   assert.doesNotMatch(logo, /#/)                    // colours come from the theme
 })
+
+test('a coordinator at a prompt comes before the question of a worker', () => {
+  const board = scenes.question()
+  board.next = { code: 'answer-question', owner: 'you', member: 'launch-1', nodes: [] }
+  assert.match(nextSentence(board), /^進行役が返答を待っています/)
+  assert.deepEqual(nextAction(board), { act: 'open', key: 'launch-1', answer: true })
+  board.next.member = 'd-1'
+  assert.match(nextSentence(board), /^ミナトの質問に答えてください/)
+  board.next.member = null
+  assert.match(nextSentence(board), /^ミナトの質問に答えてください/)
+})

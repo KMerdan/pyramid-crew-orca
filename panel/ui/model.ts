@@ -91,15 +91,17 @@ export function nextSentence(board: Board): string {
   const running = live(board)
   if (allLost(board)) return t('前に頼んだチームが動いているか確かめてください。', 'Check whether the team you started is running.')
   const { code, owner, member: key, nodes } = board.next
-  const asker = code === 'answer-question' ? firstQuestion(board)?.question.from ?? key : key
-  const member = findMember(board, asker)
+  const asked = code === 'answer-question' ? firstQuestion(board) : undefined
+  const member = findMember(board, asked ? asked.question.from : key)
   const name = member && who(member)
   const task = subject(board, nodes)
   const you = owner === 'you'
   const named = board.project.tasks.filter((row) => nodes.includes(row.id))
   const left = named.length > 0 && named.every((row) => row.state === 'paused' && !row.claimed)
   const sentences: Record<NextStep['code'], () => string> = {
-    'answer-question': () => you
+    'answer-question': () => member && !asked
+      ? t(`${whoever(member)}が返答を待っています。チャットを開いて答えてください。`, `${whoever(member)} is waiting for an answer. Open its chat and reply there.`)
+      : you
       ? name ? t(`${name}の質問に答えてください。`, `Answer the question from ${name}.`) : t('届いている質問に答えてください。', 'Answer the open question.')
       : name ? t(`${name}の質問に、進行役が答える番です。`, `The coordinator needs to answer ${name}.`) : t('届いている質問に、進行役が答える番です。', 'The coordinator needs to answer an open question.'),
     'wait-for-team': () => task
@@ -149,9 +151,11 @@ export function nextOwner(board: Board): string {
   return t('対応は不要です', 'Nothing for you to do')
 }
 
+/** Undefined when the named member waits at a prompt in its own chat. Another member's question is not it. */
 function firstQuestion(board: Board) {
   const all = live(board).flatMap((run) => run.questions.map((question) => ({ run, question })))
-  return all.find((entry) => entry.question.from === board.next.member) ?? all[0]
+  const { member } = board.next
+  return all.find((entry) => entry.question.from === member) ?? (member === null ? all[0] : undefined)
 }
 
 export type Action = { act: 'start' } | { act: 'refresh' } | { act: 'open'; key: string; answer: boolean } | null
@@ -169,5 +173,5 @@ export function nextAction(board: Board): Action {
   if (code === 'unknown' && !running.length) return { act: 'refresh' }
   const member = findMember(board, key)
   const target = member?.opens ? member : running.find((run) => run.coordinator?.opens && !lost(run))?.coordinator
-  return target ? { act: 'open', key: target.key, answer: false } : null
+  return target ? { act: 'open', key: target.key, answer: code === 'answer-question' } : null
 }
