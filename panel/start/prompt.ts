@@ -1,4 +1,4 @@
-import { runTag } from '../facts.ts'
+import { runTag, seatTag } from '../facts.ts'
 import type { CoreFacts } from '../facts.ts'
 import type { Proposal, Seat, TaskRow } from '../protocol.ts'
 
@@ -8,9 +8,9 @@ export const placeholder = '<launch-id>'
 export const withLaunchId = (prompt: string, launchId: string) =>
   prompt.replaceAll(runTag(placeholder), runTag(launchId))
 
-/** Project text as one JSON string: no line breaks, no hidden characters and no launch tag. */
+/** Project text as one JSON string: no line breaks, no hidden characters and none of our tags. */
 function quote(text: string, limit = 300) {
-  const plain = text.replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\[crew:/gi, '(crew:')
+  const plain = text.replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\[(crew|seat):/gi, '($1:')
   const chars = [...plain]
   return JSON.stringify(chars.length > limit ? chars.slice(0, limit).join('') + '…' : plain)
 }
@@ -33,7 +33,7 @@ export function writePrompt(
   const seatLine = (seat: Seat) => {
     const about = seat.nodeId ? quote(seat.nodeId) : 'the combined result'
     const model = seat.model ? quote(seat.model) : 'unknown, ask the owner before routed work'
-    return `- ${seat.seat} on ${about}: ${duty[seat.seat]}. Stage ${seat.stage ?? 'unknown'}, recorded model ${model}.`
+    return `- ${seat.seat} on ${about}: ${duty[seat.seat]}. Stage ${seat.stage ?? 'unknown'}, recorded model ${model}.${seat.seat === 'coordinator' ? '' : ` Tag: ${seatTag(seat.seat, seat.nodeId)}`}`
   }
   const now = seats.filter(seat => seat.starts === 'now').map(seatLine)
   const later = seats.filter(seat => seat.starts === 'after-build').map(seatLine)
@@ -71,7 +71,7 @@ export function writePrompt(
     implemented
       ? '3. This work is implemented and waits for its check. Do not claim it again. Use a fresh audit guard from Core.'
       : '3. Claim one task at a time, in the order above, each with its own fresh `claim_guard`. If a claim fails, start nobody and follow the skill for the claims you already hold.',
-    `4. Start each worker with \`orca orchestration worker-start --environment local\` in that Run. Give it one task, its scope, its proof and the return protocol from the skill.${plan.warnings.includes('needs-isolation') ? ' Every writer needs its own worktree, you included.' : ''} Workers never change Pyramid and start no teams.`,
+    `4. Start each worker with \`orca orchestration worker-start --environment local\` in that Run. Give it one task, its scope, its proof and the return protocol from the skill. End the first line of its task with the exact tag of its seat, and if you set \`--task-title\`, end that with the same tag.${plan.warnings.includes('needs-isolation') ? ' Every writer needs its own worktree, you included.' : ''} Workers never change Pyramid and start no teams.`,
     '5. End your turn while they work. Orca wakes you with a question or a report. Do not poll.',
     `6. A report is not accepted work. ${kind === 'build' && tasks.length > 1 ? 'Integrate the returned patches once, in the order above. ' : ''}Freeze one candidate and have someone who did not build it check ${combined}. Give checkers no earlier verdicts.`,
     `7. Submit results and audits through Pyramid with current guards.${joinGate ? ` After every member passes, run the joint check ${quote(joinGate.id)} on the combined result.` : ''}`,
