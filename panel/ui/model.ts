@@ -25,9 +25,15 @@ export const teamUncertain = (board: Board) => board.problems.some((p) => orcaPr
 export const live = (board: Board) => board.runs.filter((run) => run.state !== 'settled')
 export const settled = (board: Board) => board.runs.filter((run) => run.state === 'settled')
 
+/** A launch that never showed a team. Its Run is missing, so it goes by the launch ID. */
+export const lost = (run: TeamRun) => run.dismissable && run.id === run.launchId && run.state !== 'stalled'
+
+const held = (task: TaskRow) => task.claimed || task.state === 'working' || task.state === 'paused'
+
 /** The worker still decides. This only avoids offering a start that it must refuse. */
 export const canStart = (board: Board) =>
   board.project.state === 'ready' && board.project.lifecycle === 'active' && !live(board).length && !teamUncertain(board)
+  && !board.project.tasks.some(held)
 
 export const people = (run: TeamRun) => (run.coordinator ? [run.coordinator, ...run.members] : run.members)
 
@@ -69,15 +75,29 @@ export const who = ({ name, seat }: Member) => seat === 'coordinator' ? seatName
 
 const whoever = (member: Member) => member.seat === 'coordinator' ? t('進行役', 'The coordinator') : who(member)
 
+/** Only the owner can find out what became of a lost launch. */
+const allLost = (board: Board) => live(board).length > 0 && live(board).every(lost)
+
+export type Turn = NextStep['owner'] | 'unclear' | 'ended'
+/** Whose turn the card shows. Not knowing and a closed plan are both different from nothing to do. */
+export function turn(board: Board): Turn {
+  const { code, owner } = board.next
+  if (allLost(board)) return 'you'
+  if (owner !== 'none') return owner
+  return code === 'unknown' ? 'unclear' : code === 'plan-ended' ? 'ended' : 'none'
+}
+
 export function nextSentence(board: Board): string {
   const running = live(board)
-  if (running.length && running.every((run) => run.dismissable && run.state !== 'stalled')) return t('前に頼んだチームが動いているか確かめてください。', 'Check whether the team you started is running.')
+  if (allLost(board)) return t('前に頼んだチームが動いているか確かめてください。', 'Check whether the team you started is running.')
   const { code, owner, member: key, nodes } = board.next
   const asker = code === 'answer-question' ? firstQuestion(board)?.question.from ?? key : key
   const member = findMember(board, asker)
   const name = member && who(member)
   const task = subject(board, nodes)
   const you = owner === 'you'
+  const named = board.project.tasks.filter((row) => nodes.includes(row.id))
+  const left = named.length > 0 && named.every((row) => row.state === 'paused' && !row.claimed)
   const sentences: Record<NextStep['code'], () => string> = {
     'answer-question': () => you
       ? name ? t(`${name}の質問に答えてください。`, `Answer the question from ${name}.`) : t('届いている質問に答えてください。', 'Answer the open question.')
@@ -92,12 +112,15 @@ export function nextSentence(board: Board): string {
       ? you
         ? t(`${whoever(member)}が止まっています。チャットを読んで、どう進めるか決めてください。`, `${whoever(member)} has stopped. Read its chat and decide how to go on.`)
         : t(`${whoever(member)}が止まっています。進行役が対応する番です。`, `${whoever(member)} has stopped. The coordinator deals with it next.`)
-      : task
-      ? t(`${task}に途中の作業が残っています。続けるか手放すかを決めてください。`, `${task} has unfinished work. Decide whether to continue or release it.`)
-      : t('途中の作業が残っています。続けるか手放すかを決めてください。', 'Some work is unfinished. Decide whether to continue or release it.'),
+      : running.length
+      ? t('チームが止まっています。Orca でチームのチャットを読んで、どう進めるか決めてください。', 'The team has stopped. Read its chats in Orca and decide how to go on.')
+      : left
+      ? t(`${task}は一時停止中です。続けるか手放すかを決めてください。`, `${task} is paused. Decide whether to continue or release it.`)
+      // An ordinary chat can hold a task too, and it may be busy right now.
+      : t(`${task ?? '一部のタスク'}には担当がいます。作業中かもしれないので、Orca でチャットを確かめてください。`, `Someone already has ${task ?? 'a task'}. A chat may be working on it now, so check your chats in Orca.`),
     'run-check': () => task
-      ? t(`${task}は実装が終わりました。次は検証です。`, `${task} is built. Its check comes next.`)
-      : t('実装が終わりました。次は検証です。', 'The work is built. Its check comes next.'),
+      ? t(`${task}を検証できます。`, `${task} is ready for its check.`)
+      : t('次の検証を始められます。', 'The next check is ready.'),
     'start-team': () => task
       ? t(`${task}に着手できます。`, `${task} is ready to start.`)
       : t('次のタスクに着手できます。', 'The next task is ready to start.'),
@@ -106,6 +129,7 @@ export function nextSentence(board: Board): string {
       : name ? t(`${name}の作業が止まっています。チャットで原因を確認してください。`, `${name} is stuck. Check the chat for the reason.`) : t('止まっているタスクがあります。原因を取り除いてください。', 'A task is stuck. Clear what blocks it.'),
     'confirm-close': () => t('検証はすべて終わりました。計画を完了してよいか確認してください。', 'Every check is done. Confirm that the plan can be closed.'),
     complete: () => t('この計画は完了しました。', 'This plan is complete.'),
+    'plan-ended': () => t('この計画は保管済みで、もう動いていません。', 'This plan is archived and no longer active.'),
     'no-plan': () => t('まだ計画がありません。Pyramid Task に計画づくりを頼んでください。', 'There is no plan yet. Ask Pyramid Task to make one.'),
     unknown: () => running.length
       ? t('次にすることを判断できません。進行役のチャットで確認してください。', 'The next step is unclear. Check the coordinator’s chat.')
@@ -115,11 +139,12 @@ export function nextSentence(board: Board): string {
 }
 
 export function nextOwner(board: Board): string {
-  const { owner, member: key } = board.next
-  const member = findMember(board, key)
+  const member = findMember(board, board.next.member)
+  const owner = turn(board)
   if (owner === 'you') return t('あなたの番です', 'Your turn')
   if (owner === 'coordinator') return t('進行役の番です', 'Coordinator’s turn')
   if (owner === 'member') return member ? t(`${who(member)}の番です`, `${who(member)}’s turn`) : t('メンバーの番です', 'A member’s turn')
+  if (owner === 'unclear') return t('確認できません', 'Unclear')
   return t('対応は不要です', 'Nothing for you to do')
 }
 
@@ -132,7 +157,7 @@ export type Action = { act: 'start' } | { act: 'refresh' } | { act: 'open'; key:
 
 export function nextAction(board: Board): Action {
   const { code, member: key } = board.next
-  if (code === 'complete' || code === 'no-plan') return null
+  if (code === 'complete' || code === 'plan-ended' || code === 'no-plan') return null
   if ((code === 'start-team' || code === 'run-check') && canStart(board)) return { act: 'start' }
   const asked = code === 'answer-question' ? firstQuestion(board) : undefined
   if (asked) {
@@ -142,6 +167,6 @@ export function nextAction(board: Board): Action {
   const running = live(board)
   if (code === 'unknown' && !running.length) return { act: 'refresh' }
   const member = findMember(board, key)
-  const target = member?.opens ? member : running.find((run) => run.coordinator?.opens && !run.dismissable)?.coordinator
+  const target = member?.opens ? member : running.find((run) => run.coordinator?.opens && !lost(run))?.coordinator
   return target ? { act: 'open', key: target.key, answer: false } : null
 }

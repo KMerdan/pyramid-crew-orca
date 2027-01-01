@@ -26,7 +26,7 @@ test('words, order and the difference between built, reported and verified', asy
 
 test('a terminal opens without a hint, and a closed one is explained', async (t) => {
   const page = await open(t)
-  await page.getByRole('button', { name: /ミナトのターミナルを開く/ }).click()
+  await page.locator('[data-member=d-1] button', { hasText: 'ミナトのターミナルを開く' }).click()
   assert.deepEqual(await page.evaluate(() => sim.calls.at(-1)), { name: 'crew.open', input: { key: 'd-1' } })
   await settled(page)
   assert.equal((await page.locator('#flash').innerText()).trim(), '')
@@ -183,7 +183,7 @@ test('a lost launch is settled only after one confirmation', async (t) => {
     sim.answers['crew.board'] = scenes.working
   })
   await act(page, 'dismiss').dblclick()
-  await page.locator('#flash', { hasText: 'チームが見つかった' }).waitFor()
+  await page.locator('#flash', { hasText: '動いている可能性がある' }).waitFor()
   await page.locator('[data-member=d-1]').waitFor()
   assert.deepEqual(await page.evaluate(() => sim.calls.filter((c) => c.name === 'crew.dismiss')), [{ name: 'crew.dismiss', input: { launchId: 'abcdefabcdef' } }])
 })
@@ -209,13 +209,29 @@ test('a team whose coordinator never started it explains itself and can be clear
   await act(page, 'start').waitFor()
 })
 
-test('a stalled team names who stopped and cannot be cleared', async (t) => {
-  const page = await open(t, { scene: 'stalled' })
+test('a stalled team from elsewhere names who stopped and how to end it', async (t) => {
+  const page = await open(t, { scene: 'stalled-elsewhere' })
   const text = await page.locator('main').innerText()
   assert.match(text, /ソラが止まっています。チャットを読んで/)
   assert.match(text, /誰も作業していない/)
   assert.doesNotMatch(text, /チームの報告待ち/)
+  assert.match(text, /進行役のチャットを閉じてください/)
   assert.equal(await act(page, 'dismiss-ask').count(), 0)
+})
+
+test('a stalled team that was started here is cleared by its launch, after one confirmation', async (t) => {
+  const page = await open(t, { scene: 'stalled' })
+  await act(page, 'dismiss-ask').click()
+  assert.match(await page.locator('.confirm').innerText(), /チャットは止まりません。[^]*二重に/)
+  assert.equal(await count(page, 'crew.dismiss'), 0)
+  // A refresh in between must not lose the question.
+  await act(page, 'refresh').click()
+  await settled(page)
+  await page.evaluate(async () => { const { scenes } = await import('/dev/sample.ts'); sim.answers['crew.board'] = scenes.ready })
+  await act(page, 'dismiss').click()
+  await page.locator('#flash', { hasText: '記録を消しました' }).waitFor()
+  await act(page, 'start').waitFor()
+  assert.deepEqual(await page.evaluate(() => sim.calls.filter((c) => c.name === 'crew.dismiss')), [{ name: 'crew.dismiss', input: { launchId: 'launch-1' } }])
 })
 
 test('a workspace switch clears the board at once and drops the late reply', async (t) => {

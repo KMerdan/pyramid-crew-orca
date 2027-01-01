@@ -121,7 +121,7 @@ function render() {
     ${workspace ? html`<p class="place"><b title="${workspace.name}"><bdi>${workspace.name}</bdi></b><span title="${workspace.branch}">${glyph('fork')}<bdi>${workspace.branch}</bdi></span></p>` : ''}
     ${stale ? html`<div class="stale">${glyph('clock')}<p><b>${t('最新の状態ではありません', 'This is not the latest state')}</b>${t(`${clock(board!.observedAt)} 時点の内容です。その後の変化は反映されていません。`, `Shown as of ${clock(board!.observedAt)}. Later changes are missing.`)}</p>${button('refresh', t('更新', 'Refresh'), { arg: 'stale', style: 'quiet' })}</div>` : ''}`)
   paint(flash, html`${message && html`<p class="${message.tone}">${glyph(message.tone === 'warn' ? 'conflict' : 'check')}<span>${message.text}</span></p>`}${guide && guidance(guide)}`)
-  paint(main, showStart && start && board ? startView(start, sections, (id) => titleOf(board!, id)) : content())
+  paint(main, showStart && start && board ? startView(start, sections, (id) => titleOf(board!, id), board.workspace?.name ?? '') : content())
   main.setAttribute('aria-busy', String(!board && !failed))
   paint(foot, board?.workspace ? html`<span>${glyph('clock')}${t(`${clock(board.observedAt)} に確認`, `Checked at ${clock(board.observedAt)}`)}</span>` : '')
   markChanges()
@@ -170,7 +170,7 @@ function accept(next: Board) {
     leaveStart()
     if (!live(next).length) message = { tone: 'warn', text: t('頼んだチームはまだ見つかりません。このワークスペースに進行役のチャットがないか確かめてください。', 'The team you started has not appeared. Check this workspace for a coordinator chat.') }
   }
-  if (dismiss && !next.runs.some((run) => run.id === dismiss!.id && run.dismissable)) dismiss = null
+  if (dismiss && !next.runs.some((run) => run.launchId === dismiss!.id && run.dismissable)) dismiss = null
   const sentence = next.workspace && next.project.state === 'ready' ? nextSentence(next) : ''
   if (sentence && announced && sentence !== announced) el('announce').textContent = sentence
   announced = sentence
@@ -341,8 +341,8 @@ async function settle(id: string) {
   message = dismissed === null
     ? { tone: 'warn', text: t('記録を消せたか確認できませんでした。最新の状態を確かめてください。', 'It is not known whether the entry was cleared. Check the latest state.') }
     : dismissed
-      ? { tone: 'info', text: t('記録を消しました。新しいチームを始められます。', 'The entry is cleared. You can start a new team.') }
-      : { tone: 'info', text: t('チームが見つかったため、記録は残しました。最新の状態を表示します。', 'The team has appeared after all, so nothing was cleared. Showing the latest state.') }
+      ? { tone: 'info', text: t('チームの記録を消しました。', 'The team is cleared.') }
+      : { tone: 'info', text: t('チームが動いている可能性があるため、記録は残しました。最新の状態を表示します。', 'The team may still be running, so nothing was cleared. Showing the latest state.') }
   render()
   void refresh()
 }

@@ -15,6 +15,7 @@
   --lilac: #b4a2ff;
   --amber: #ffcc7b;
   --pink: #ff9bad;
+  --mark: #88ebff;
   --on-signal: #09142c;
   --num: 'Avenir Next', ui-rounded, 'SF Pro Display', 'Helvetica Neue', sans-serif;
 }
@@ -30,6 +31,7 @@
   --lilac: #6544c3;
   --amber: #875000;
   --pink: #ad2d55;
+  --mark: #0b5fa8;
   --on-signal: #fff;
 }
 
@@ -85,9 +87,9 @@ button[aria-disabled="true"] { cursor: default; opacity: .55 }
 /* Header */
 .bar { display: flex; align-items: center; gap: 2px }
 .mark { display: flex; align-items: center; gap: 8px; margin-inline-end: auto; font: 700 16px/1.2 var(--num); letter-spacing: -.5px; white-space: nowrap }
-.mark svg { width: 24px; height: 24px }
+.mark svg { width: 24px; height: 24px; color: var(--mark) }
 .tool:last-child { margin-inline-end: -12px }
-.tool { min-width: 40px; padding: 4px 8px; color: var(--soft); font-size: 12.5px }
+.tool { min-width: 40px; padding: 4px 8px; color: var(--soft); font-size: 12.5px; white-space: nowrap }
 .place { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 0 10px; font-size: 13px }
 .place b { font-weight: 600; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .place span { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; max-width: 55%; color: var(--soft); font: 12px/1.5 var(--orca-font-mono, ui-monospace, monospace) }
@@ -115,6 +117,7 @@ button[aria-disabled="true"] { cursor: default; opacity: .55 }
 }
 .owner-you { --accent: var(--amber) }
 .owner-none { --accent: var(--aqua) }
+.owner-unclear, .owner-ended { --accent: var(--soft) }
 .stuck { --accent: var(--pink) }
 .eyebrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 6px; color: var(--soft); font-size: 12.5px }
 .turn { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 650 }
@@ -132,7 +135,7 @@ button[aria-disabled="true"] { cursor: default; opacity: .55 }
 .notice p { margin-top: 3px; font-size: 13px; line-height: 1.6; color: var(--soft) }
 .notice .head { margin: 0; color: var(--ink); font-size: 13.5px; line-height: 1.5; font-weight: 650 }
 .notice .link { margin-top: 4px }
-.confirm { margin-top: 12px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--tone) 35%, var(--base)) }
+.confirm { margin-top: 12px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--tone, var(--amber)) 35%, var(--base)) }
 .confirm p { color: var(--ink) }
 .confirm .cta { --accent: var(--amber) }
 
@@ -242,6 +245,7 @@ pre { margin: 0 0 12px; max-height: 320px; overflow: auto; padding: 12px; border
 select { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--rail); border-radius: 8px; background: var(--raised); color: var(--ink) }
 .launch { margin-top: 20px; display: grid; gap: 12px }
 .launch .notice { margin-top: 0 }
+.consent { font-size: 13px; line-height: 1.65; text-wrap: pretty }
 .launch .cta { min-height: 44px; font-size: 14px }
 
 .blank { display: grid; justify-items: start; gap: 10px; margin-top: 14px; padding: 24px 2px; border-top: 1px solid var(--line) }

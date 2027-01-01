@@ -18,7 +18,7 @@ async function audit(page, where) {
   assert.deepEqual(page.errors, [], where)
 }
 
-const scenes = ['working', 'question', 'idle', 'stalled', 'never-started', 'stuck', 'reported', 'ready', 'uncertain', 'complete', 'partial', 'unreachable', 'no-workspace',
+const scenes = ['working', 'question', 'idle', 'stalled', 'stalled-elsewhere', 'never-started', 'check', 'check-outcome', 'taken', 'archived', 'stuck', 'reported', 'ready', 'uncertain', 'complete', 'partial', 'unreachable', 'no-workspace',
   'remote', 'no-plan', 'unreadable', 'unreadable-with-team', 'missing', 'old', 'hostile']
 describe('layout', { concurrency: 4 }, () => {
 for (const width of [280, 320, 420, 620]) for (const theme of ['light', 'dark']) for (const lang of ['ja', 'en']) {
@@ -29,7 +29,7 @@ for (const width of [280, 320, 420, 620]) for (const theme of ['light', 'dark'])
       await page.locator('main[aria-busy=false]').waitFor()
       await settled(page)
       await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true }))
-      if (scene === 'uncertain' || scene === 'never-started') await act(page, 'dismiss-ask').click()
+      if (['uncertain', 'never-started', 'stalled'].includes(scene)) await act(page, 'dismiss-ask').click()
       if (scene === 'idle' || scene === 'hostile') {
         await page.evaluate(() => { sim.answers['crew.open'] = () => ({ shown: 'workspace' }) })
         await page.locator('.member').nth(1).click()
@@ -55,4 +55,14 @@ for (const width of [280, 320, 420, 620]) for (const theme of ['light', 'dark'])
     await audit(page, 'refused')
   })
 }
+for (const lang of ['ja', 'en']) test(`the header stays on one line at 240px, ${lang}`, async (t) => {
+  const page = await open(t, { width: 240, lang, scene: 'unreachable' })
+  const lines = await page.evaluate(() => ['.mark', '[data-act=language]'].map((name) => {
+    const range = document.createRange()
+    range.selectNodeContents([...document.querySelector(name).childNodes].at(-1))
+    return range.getClientRects().length
+  }))
+  assert.deepEqual(lines, [1, 1])
+  await audit(page, `240 ${lang}`)
+})
 })
