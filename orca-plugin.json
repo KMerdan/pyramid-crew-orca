@@ -1,10 +1,9 @@
 {
   "manifestVersion": 2,
   "id": "pyramid-crew-view",
-  "publisher": "kmerdan",
   "name": "Pyramid Crew",
-  "version": "0.3.0",
-  "description": "Open a .crew.json snapshot to see task owners, verification and the next handoff in the original local worktree. The Crew bot and snapshot generator are separate.",
+  "version": "0.4.0",
+  "description": "See who is working on your Pyramid plan, what waits for an answer and what comes next. Review a proposed team and start it from the sidebar. Requires Pyramid Task and a local Git worktree.",
   "author": {
     "name": "KMerdan",
     "url": "https://github.com/KMerdan"
@@ -32,14 +31,39 @@
   "engines": {
     "orca": ">=1.4.328"
   },
-  "execution": "sandboxed-ui",
+  "execution": "trusted-worker",
   "pluginApi": 1,
   "capabilities": [
     {
       "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "agent:launch"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
     }
   ],
   "contributes": {
+    "panels": [
+      {
+        "id": "team",
+        "title": "Pyramid Crew",
+        "icon": "bot",
+        "entry": "panel/index.html",
+        "ui": "html",
+        "whenHidden": "close"
+      }
+    ],
     "customEditors": [
       {
         "id": "collaboration",
@@ -51,6 +75,31 @@
         "contentKind": "text",
         "frame": "isolated"
       }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.changed"
+      }
+    ],
+    "settings": [
+      {
+        "key": "coreRuntime",
+        "title": "Pyramid Task folder",
+        "type": "string",
+        "default": "",
+        "description": "Absolute path of the trusted Pyramid Task plugin. Leave empty to use the newest installed copy."
+      },
+      {
+        "key": "pythonPath",
+        "title": "Python",
+        "type": "string",
+        "default": "",
+        "description": "Absolute path of Python 3.10 or later. Leave empty to use python3 from PATH."
+      }
     ]
-  }
+  },
+  "main": "panel/worker.ts"
 }
