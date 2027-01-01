@@ -89,7 +89,7 @@ test('reported is never more than reported', async () => {
   const { run: team } = await board({
     workers: [worker(1, { state: 'succeeded' })], tasks: { 1: [task(1, 'completed', { done: '2027-01-01 03:40:00' })] }, agents: [agent('boss', 'done')],
   })
-  assert.deepEqual([team.members[0].state, team.members[0].since, team.state], ['reported', Date.parse('2027-01-01T03:40:00Z'), 'settled'])
+  assert.deepEqual([team.members[0].state, team.members[0].since, team.state, team.coordinator?.state], ['reported', Date.parse('2027-01-01T03:40:00Z'), 'settled', 'idle'])
 })
 
 test('Orca states that disagree are unknown', () => {

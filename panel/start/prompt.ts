@@ -1,4 +1,4 @@
-import { runTag, seatTag } from '../facts.ts'
+import { runTag, seatPattern, seatTag } from '../facts.ts'
 import type { CoreFacts } from '../facts.ts'
 import type { Proposal, Seat, TaskRow } from '../protocol.ts'
 
@@ -13,6 +13,12 @@ function quote(text: string, limit = 300) {
   const plain = text.replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\[(crew|seat):/gi, '($1:')
   const chars = [...plain]
   return JSON.stringify(chars.length > limit ? chars.slice(0, limit).join('') + '…' : plain)
+}
+
+/** The tag is not quoted, so an ID that does not fit its pattern stays out of it. */
+function tagOf({ seat, nodeId }: Seat) {
+  const tag = seatTag(seat, nodeId)
+  return tag.match(seatPattern)?.[0] === tag ? tag : seatTag(seat, null)
 }
 
 const duty: Record<Seat['seat'], string> = {
@@ -33,7 +39,7 @@ export function writePrompt(
   const seatLine = (seat: Seat) => {
     const about = seat.nodeId ? quote(seat.nodeId) : 'the combined result'
     const model = seat.model ? quote(seat.model) : 'unknown, ask the owner before routed work'
-    return `- ${seat.seat} on ${about}: ${duty[seat.seat]}. Stage ${seat.stage ?? 'unknown'}, recorded model ${model}.${seat.seat === 'coordinator' ? '' : ` Tag: ${seatTag(seat.seat, seat.nodeId)}`}`
+    return `- ${seat.seat} on ${about}: ${duty[seat.seat]}. Stage ${seat.stage ?? 'unknown'}, recorded model ${model}.${seat.seat === 'coordinator' ? '' : ` Tag: ${tagOf(seat)}`}`
   }
   const now = seats.filter(seat => seat.starts === 'now').map(seatLine)
   const later = seats.filter(seat => seat.starts === 'after-build').map(seatLine)
